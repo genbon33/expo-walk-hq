@@ -1,0 +1,251 @@
+{
+  "version": "hq-poc-1",
+  "giScale": 1.6,
+  "sunThree": [
+    0.31598,
+    0.4551,
+    -0.83249
+  ],
+  "walkGrid": {
+    "file": "venue-walk-e3a3f63c7c4c.bin",
+    "width": 3265,
+    "height": 2305,
+    "minE": -928.0,
+    "maxN": 768.0,
+    "cell": 0.5
+  },
+  "distantLod": {
+    "file": "distant-lod.glb.bin",
+    "bytes": 4593519,
+    "tris": 311782
+  },
+  "zones": [
+    {
+      "id": "east_gate",
+      "name": "東ゲート＆マーケット",
+      "center": [
+        515.0,
+        95.0
+      ],
+      "radius": 85.0,
+      "glb": "zone-east_gate.glb.bin",
+      "ao": "zone-east_gate-ao.webp",
+      "gi": "zone-east_gate-gi.webp",
+      "tris": 265810,
+      "glbBytes": 7348654,
+      "aoBytes": 324284,
+      "giBytes": 244396
+    },
+    {
+      "id": "sumitomo",
+      "name": "住友館＆前広場",
+      "center": [
+        416.0,
+        48.0
+      ],
+      "radius": 60.0,
+      "glb": "zone-sumitomo.glb.bin",
+      "ao": "zone-sumitomo-ao.webp",
+      "gi": "zone-sumitomo-gi.webp",
+      "tris": 326684,
+      "glbBytes": 7564606,
+      "aoBytes": 298364,
+      "giBytes": 220654
+    },
+    {
+      "id": "popup_promenade",
+      "name": "ポップアップ東外＆大通り",
+      "center": [
+        398.0,
+        105.0
+      ],
+      "radius": 72.0,
+      "glb": "zone-popup_promenade.glb.bin",
+      "ao": "zone-popup_promenade-ao.webp",
+      "gi": "zone-popup_promenade-gi.webp",
+      "tris": 159840,
+      "glbBytes": 5414033,
+      "aoBytes": 349058,
+      "giBytes": 316952
+    },
+    {
+      "id": "power_women",
+      "name": "電力館・ウーマンズ・マルシェ",
+      "center": [
+        382.0,
+        4.0
+      ],
+      "radius": 72.0,
+      "glb": "zone-power_women.glb.bin",
+      "ao": "zone-power_women-ao.webp",
+      "gi": "zone-power_women-gi.webp",
+      "tris": 312760,
+      "glbBytes": 8767186,
+      "aoBytes": 728572,
+      "giBytes": 570486
+    },
+    {
+      "id": "ntt_plaza",
+      "name": "NTT館＆団体休憩所 東",
+      "center": [
+        425.0,
+        178.0
+      ],
+      "radius": 78.0,
+      "glb": "zone-ntt_plaza.glb.bin",
+      "ao": "zone-ntt_plaza-ao.webp",
+      "gi": "zone-ntt_plaza-gi.webp",
+      "tris": 358797,
+      "glbBytes": 16694910,
+      "aoBytes": 910514,
+      "giBytes": 637916
+    },
+    {
+      "id": "japan_mitsubishi",
+      "name": "日本館・三菱未来館・ノモの国",
+      "center": [
+        472.0,
+        -32.0
+      ],
+      "radius": 92.0,
+      "glb": "zone-japan_mitsubishi.glb.bin",
+      "ao": "zone-japan_mitsubishi-ao.webp",
+      "gi": "zone-japan_mitsubishi-gi.webp",
+      "tris": 272469,
+      "glbBytes": 11060857,
+      "aoBytes": 750600,
+      "giBytes": 459812
+    },
+    {
+      "id": "grand_ring_east",
+      "name": "大屋根リング東側＆光の広場",
+      "center": [
+        296.0,
+        45.0
+      ],
+      "radius": 95.0,
+      "glb": "zone-grand_ring_east.glb.bin",
+      "ao": "zone-grand_ring_east-ao.webp",
+      "gi": "zone-grand_ring_east-gi.webp",
+      "tris": 364774,
+      "glbBytes": 11486067,
+      "aoBytes": 453222,
+      "giBytes": 305574
+    }
+  ],
+  "spots": [
+    {
+      "id": "sumitomo_front",
+      "label": "住友館 正面広場",
+      "enu": [
+        416.5,
+        91.5,
+        1.65
+      ],
+      "look": [
+        416.0,
+        48.0,
+        5.2
+      ]
+    },
+    {
+      "id": "sumitomo_ent",
+      "label": "住友館 エントランス",
+      "enu": [
+        435.5,
+        63.5,
+        1.55
+      ],
+      "look": [
+        422.0,
+        53.0,
+        2.8
+      ]
+    },
+    {
+      "id": "east_gate",
+      "label": "東ゲート広場",
+      "enu": [
+        496.0,
+        108.0,
+        1.65
+      ],
+      "look": [
+        416.0,
+        58.0,
+        6.0
+      ]
+    },
+    {
+      "id": "promenade",
+      "label": "東通り・ポップアップ前",
+      "enu": [
+        376.0,
+        96.0,
+        1.65
+      ],
+      "look": [
+        305.0,
+        52.0,
+        7.5
+      ]
+    },
+    {
+      "id": "grand_ring",
+      "label": "大屋根リング東・木組み下",
+      "enu": [
+        308.0,
+        52.0,
+        1.65
+      ],
+      "look": [
+        286.0,
+        12.0,
+        7.5
+      ]
+    },
+    {
+      "id": "japan_pavilion",
+      "label": "日本館・三菱・ノモ広場",
+      "enu": [
+        444.0,
+        -24.0,
+        1.65
+      ],
+      "look": [
+        406.0,
+        -88.0,
+        6.5
+      ]
+    },
+    {
+      "id": "power_ntt",
+      "label": "電力館・NTT館通り",
+      "enu": [
+        388.0,
+        134.0,
+        1.65
+      ],
+      "look": [
+        410.0,
+        175.0,
+        8.0
+      ]
+    },
+    {
+      "id": "aerial_east",
+      "label": "東エリア 鳥瞰",
+      "enu": [
+        486.0,
+        165.0,
+        56.0
+      ],
+      "look": [
+        385.0,
+        55.0,
+        4.0
+      ],
+      "fly": true
+    }
+  ]
+}
