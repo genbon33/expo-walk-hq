@@ -1,5 +1,5 @@
 {
-  "version": "hq-whole-1",
+  "version": "hq-whole-2",
   "giScale": 1.6,
   "sunThree": [
     0.31598,
@@ -405,10 +405,10 @@
       "glb": "wzone-c_uk_poland.glb.bin",
       "ao": "wzone-c_uk_poland-ao.webp",
       "gi": "wzone-c_uk_poland-gi.webp",
-      "tris": 1124524,
-      "glbBytes": 25058637,
-      "aoBytes": 1208788,
-      "giBytes": 783350
+      "tris": 442720,
+      "glbBytes": 14600244,
+      "aoBytes": 1208704,
+      "giBytes": 783134
     },
     {
       "id": "c_water_west",

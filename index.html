@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8dd3f6">
 <link rel="icon" href="data:,">
-<title>ExpoWalkHQ｜大阪・関西万博 全会場24ゾーン・夜景ライトアップ版</title>
+<title>ExpoWalkHQ｜大阪・関西万博 全会場24ゾーン・夜景＆水面反射・屋上散歩版</title>
 <style>
   *,*::before,*::after{box-sizing:border-box}
   html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#09111d;font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;color:#f4f7fb;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -13,18 +13,23 @@
   #c.dragging{cursor:grabbing}
 
   /* Loading overlay */
-  #loading{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;background:radial-gradient(ellipse at 50% 42%,#1a2c44,#08101b 76%);transition:opacity .45s ease}
+  #loading{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;background:radial-gradient(ellipse at 50% 42%,#1a2c44,#08101b 76%);transition:opacity .45s ease}
   #loading.hide{opacity:0;pointer-events:none}
   .ld-badge{font-size:11px;letter-spacing:.14em;padding:4px 12px;border-radius:999px;background:rgba(245,193,108,.16);border:1px solid rgba(245,193,108,.45);color:#ffe0a8}
   .ld-title{font-size:22px;font-weight:700;letter-spacing:.03em;text-align:center}
-  .ld-sub{font-size:13px;color:rgba(240,246,255,.76);text-align:center;max-width:380px;line-height:1.55;padding:0 16px}
+  .ld-sub{font-size:13px;color:rgba(240,246,255,.76);text-align:center;max-width:390px;line-height:1.55;padding:0 16px}
   .ld-bar{width:260px;height:5px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
   .ld-fill{height:100%;width:8%;border-radius:99px;background:linear-gradient(90deg,#f5b963,#ffe3ad);transition:width .22s ease}
 
+  /* Floating 3D-Projected Pavilion Name Labels */
+  #label-layer{position:fixed;inset:0;z-index:12;pointer-events:none;overflow:hidden}
+  .hq-label{position:absolute;top:0;left:0;pointer-events:auto;appearance:none;border:1px solid rgba(255,222,164,.42);background:rgba(10,18,32,.74);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff6e5;font:700 12px/1.2 inherit;padding:4px 10px;border-radius:999px;cursor:pointer;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.38);transition:background .15s,border-color .15s}
+  .hq-label:hover{background:rgba(245,193,108,.28);border-color:rgba(255,224,168,.88)}
+
   /* Top HUD */
-  .hud-top{position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;z-index:20;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;pointer-events:none}
+  .hud-top{position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;z-index:24;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;pointer-events:none}
   .hud-top > *{pointer-events:auto}
-  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:5px 7px;border-radius:15px;background:rgba(10,16,28,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 26px rgba(0,0,0,.32)}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:5px 7px;border-radius:15px;background:rgba(10,16,28,.74);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 26px rgba(0,0,0,.32)}
   .brand{display:flex;align-items:center;gap:7px;padding:3px 9px 3px 7px;font-size:13px;font-weight:700;white-space:nowrap}
   .brand .dot{width:8px;height:8px;border-radius:50%;background:#f5c16c;box-shadow:0 0 10px #f5c16c}
 
@@ -34,15 +39,20 @@
   button.chip.active{background:rgba(245,193,108,.26);border-color:rgba(245,193,108,.78);color:#fff3d6;box-shadow:0 0 10px rgba(245,193,108,.22)}
   button.chip.on{background:rgba(110,196,255,.22);border-color:rgba(128,208,255,.68);color:#e6f6ff}
   button.chip.accent{background:linear-gradient(135deg,rgba(245,165,78,.28),rgba(235,95,120,.26));border-color:rgba(255,196,120,.55);color:#fff0d4}
+  button.chip.sky{background:rgba(56,189,248,.22);border-color:rgba(125,211,252,.65);color:#e0f7ff}
 
-  /* Live Performance Telemetry Badge (FPS + Zones + Quality) */
+  /* Auto-Walk Active Guide Banner */
+  #guide-pill{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:30;display:none;align-items:center;gap:9px;padding:6px 10px 6px 14px;border-radius:999px;background:rgba(10,22,38,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(110,206,255,.55);box-shadow:0 8px 24px rgba(0,0,0,.42);font-size:12.5px;font-weight:700;color:#e4f7ff;white-space:nowrap}
+  #guide-pill.show{display:flex}
+
+  /* Live Performance Telemetry Badge */
   #perf-wrap{position:relative}
   #perf-btn{display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(10,16,28,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#eef4fc;font:600 12px/1.2 inherit;cursor:pointer;white-space:nowrap}
   #perf-fps{font-variant-numeric:tabular-nums;font-weight:700;padding:2px 7px;border-radius:7px;background:rgba(46,204,113,.22);color:#7ef5a8}
   #perf-fps.mid{background:rgba(245,180,65,.24);color:#ffd57a}
   #perf-fps.low{background:rgba(240,86,86,.26);color:#ff9494}
 
-  #perf-panel{position:absolute;top:calc(100% + 8px);right:0;width:302px;max-height:76vh;overflow-y:auto;padding:12px;border-radius:16px;background:rgba(10,16,28,.90);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.16);box-shadow:0 14px 36px rgba(0,0,0,.50);font-size:12px;line-height:1.55;display:none}
+  #perf-panel{position:absolute;top:calc(100% + 8px);right:0;width:302px;max-height:76vh;overflow-y:auto;padding:12px;border-radius:16px;background:rgba(10,16,28,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.16);box-shadow:0 14px 36px rgba(0,0,0,.52);font-size:12px;line-height:1.55;display:none}
   #perf-panel.open{display:block}
   .pf-row{display:flex;justify-content:space-between;gap:8px;padding:2px 0;color:rgba(235,242,252,.86)}
   .pf-row b{color:#ffdfad;font-variant-numeric:tabular-nums}
@@ -54,68 +64,97 @@
   .z-tag.loaded{background:rgba(112,216,152,.18);border-color:rgba(112,216,152,.55);color:#b7ffd0}
   .z-tag.loading{background:rgba(245,193,108,.22);border-color:rgba(245,193,108,.6);color:#ffe4b0}
   .vol-row{display:flex;align-items:center;gap:8px;margin-top:5px}
-  .vol-row span:first-child{min-width:52px;font-size:11px;color:rgba(225,236,248,.82)}
+  .vol-row span:first-child{min-width:54px;font-size:11px;color:rgba(225,236,248,.82)}
   .vol-row input[type=range]{flex:1;accent-color:#f5c16c}
+
+  /* Compact Live Minimap Card (Desktop) */
+  #mini-map-card{position:fixed;right:12px;bottom:calc(68px + env(safe-area-inset-bottom));z-index:22;width:184px;padding:6px;border-radius:15px;background:rgba(10,18,30,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18);box-shadow:0 10px 28px rgba(0,0,0,.42);cursor:pointer;transition:transform .12s,border-color .15s}
+  #mini-map-card:hover{border-color:rgba(245,193,108,.62);transform:translateY(-1px)}
+  #mini-map{width:172px;height:126px;border-radius:10px;display:block}
+  .mini-meta{display:flex;justify-content:space-between;align-items:center;margin-top:4px;padding:0 2px;font-size:10.5px;color:rgba(226,238,252,.84);font-weight:600}
+  .mini-meta b{color:#ffe0a8}
+
+  /* Interactive Full-Venue Map Modal */
+  #map-modal{position:fixed;inset:0;z-index:48;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(5,10,18,.68);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  #map-modal.open{display:flex}
+  .map-box{width:min(95vw,780px);max-height:92vh;display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:20px;background:rgba(10,17,30,.95);border:1px solid rgba(255,255,255,.18);box-shadow:0 24px 60px rgba(0,0,0,.62)}
+  .map-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+  .map-title{font-size:14px;font-weight:700;color:#ffe5b8}
+  .map-canvas-wrap{position:relative;width:100%;aspect-ratio:16/10;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.14);background:#0e2538}
+  #full-map{width:100%;height:100%;display:block;cursor:crosshair}
+  .map-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:rgba(228,238,252,.86)}
+  .map-actions{display:flex;flex-wrap:wrap;gap:6px}
 
   /* Bottom HUD */
   .hud-bottom{position:fixed;left:10px;right:10px;bottom:max(12px,env(safe-area-inset-bottom));z-index:20;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;pointer-events:none}
   .hud-bottom > *{pointer-events:auto}
-  .spot-bar{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:5px;padding:5px 7px;border-radius:15px;background:rgba(10,16,28,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14);max-width:min(73vw,820px);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .spot-bar{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:5px;padding:5px 7px;border-radius:15px;background:rgba(10,16,28,.74);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14);max-width:min(68vw,780px);scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .spot-bar::-webkit-scrollbar{display:none}
   .spot-bar button.chip{flex:0 0 auto}
-  .ctrl-bar{display:flex;flex-wrap:wrap;gap:5px;padding:5px 7px;border-radius:15px;background:rgba(10,16,28,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14)}
+  .ctrl-bar{display:flex;flex-wrap:wrap;gap:5px;padding:5px 7px;border-radius:15px;background:rgba(10,16,28,.74);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14)}
 
-  /* All-20-Spot Categorized Warp Sheet */
-  #spot-sheet{position:fixed;left:50%;bottom:calc(68px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(14px);z-index:38;width:min(94vw,640px);max-height:66vh;overflow-y:auto;padding:14px 16px;border-radius:18px;background:rgba(10,16,28,.92);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.18);box-shadow:0 20px 50px rgba(0,0,0,.58);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+  /* All-21-Spot Warp & Auto-Walk Sheet */
+  #spot-sheet{position:fixed;left:50%;bottom:calc(68px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(14px);z-index:40;width:min(94vw,680px);max-height:68vh;overflow-y:auto;padding:14px 16px;border-radius:18px;background:rgba(10,16,28,.94);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.18);box-shadow:0 20px 50px rgba(0,0,0,.60);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
   #spot-sheet.open{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
-  .sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .sheet-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
   .sheet-title{font-size:14px;font-weight:700;color:#ffe6ba}
+  .sheet-special{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:11px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.12)}
   .sheet-group{margin-bottom:10px}
-  .sheet-group-lbl{font-size:11px;font-weight:700;color:rgba(180,206,240,.75);margin-bottom:5px;letter-spacing:.05em}
+  .sheet-group-lbl{font-size:11px;font-weight:700;color:rgba(180,206,240,.78);margin-bottom:5px;letter-spacing:.05em}
   .sheet-grid{display:flex;flex-wrap:wrap;gap:6px}
+  .spot-pair{display:inline-flex;align-items:center;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07)}
+  .spot-pair button{appearance:none;border:0;background:transparent;color:#eef4fc;font:600 12px/1.2 inherit;padding:6px 9px;cursor:pointer;white-space:nowrap}
+  .spot-pair button:hover{background:rgba(255,255,255,.14)}
+  .spot-pair .go-walk{border-left:1px solid rgba(255,255,255,.14);color:#93e4ff;padding:6px 8px;font-size:11.5px}
+  .spot-pair .go-walk:hover{background:rgba(56,189,248,.22)}
 
-  #toast{position:fixed;top:72px;left:50%;transform:translateX(-50%) translateY(-8px);z-index:35;padding:7px 15px;border-radius:999px;background:rgba(10,16,28,.86);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.18);font-size:12.5px;font-weight:600;color:#fff4dc;opacity:0;pointer-events:none;transition:opacity .24s,transform .24s;white-space:nowrap}
+  #toast{position:fixed;top:106px;left:50%;transform:translateX(-50%) translateY(-8px);z-index:42;padding:7px 15px;border-radius:999px;background:rgba(10,16,28,.88);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.18);font-size:12.5px;font-weight:600;color:#fff4dc;opacity:0;pointer-events:none;transition:opacity .24s,transform .24s;white-space:nowrap}
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
   /* Hardened Mobile Joystick */
-  #stick{position:fixed;left:22px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:25;width:104px;height:104px;border-radius:50%;background:rgba(15,23,36,.36);border:1.5px solid rgba(255,255,255,.30);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;touch-action:none}
-  #stick i{width:42px;height:42px;border-radius:50%;background:rgba(255,236,204,.84);box-shadow:0 4px 14px rgba(0,0,0,.35);display:block;pointer-events:none;transform:translate(0,0);transition:transform .04s linear}
+  #stick{position:fixed;left:20px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:25;width:104px;height:104px;border-radius:50%;background:rgba(15,23,36,.38);border:1.5px solid rgba(255,255,255,.32);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;touch-action:none}
+  #stick i{width:42px;height:42px;border-radius:50%;background:rgba(255,236,204,.86);box-shadow:0 4px 14px rgba(0,0,0,.35);display:block;pointer-events:none;transform:translate(0,0);transition:transform .04s linear}
   body.touch #stick{display:flex}
-  body.clean .hud-top,body.clean .hud-bottom,body.clean #stick,body.clean #toast,body.clean #spot-sheet{display:none!important}
+  body.clean .hud-top,body.clean .hud-bottom,body.clean #stick,body.clean #toast,body.clean #spot-sheet,body.clean #mini-map-card,body.clean #label-layer,body.clean #guide-pill,body.clean #map-modal{display:none!important}
 
-  .credit{position:fixed;right:12px;bottom:calc(54px + env(safe-area-inset-bottom));z-index:10;font-size:10px;color:rgba(230,240,252,.55);pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+  .credit{position:fixed;left:14px;bottom:calc(54px + env(safe-area-inset-bottom));z-index:10;font-size:10px;color:rgba(230,240,252,.55);pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.7)}
   body.touch .credit,body.clean .credit{display:none}
 
   @media (max-width: 820px){
     .brand span{display:none}
     .hud-top{flex-wrap:wrap}
+    #mini-map-card{display:none}
     .hud-bottom{flex-direction:column-reverse;align-items:stretch;gap:6px}
     .spot-bar{max-width:100%}
     .ctrl-bar{justify-content:flex-end}
-    #stick{bottom:calc(126px + env(safe-area-inset-bottom))}
-    button.chip{padding:6px 8.5px;font-size:11.5px}
+    #stick{bottom:calc(128px + env(safe-area-inset-bottom))}
+    button.chip{padding:6px 8px;font-size:11.5px}
+    #guide-pill{top:106px;font-size:11.5px}
   }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="label-layer"></div>
 
 <div id="loading">
-  <div class="ld-badge">EXPOWALK HQ · FULL EXPO 24 ZONES · CYCLES GI + NIGHT LIGHTUP</div>
-  <div class="ld-title">万博散歩 HQ（全会場・夜景ライトアップ版）</div>
-  <div class="ld-sub" id="ld-msg">万博全会場の遠景LOD・歩行マップと、周辺の高画質Cycles GIゾーンを読み込んでいます…</div>
+  <div class="ld-badge">EXPOWALK HQ · FULL EXPO 24 ZONES · MIRROR WATER + SKYWALK + GUIDE</div>
+  <div class="ld-title">万博散歩 HQ（全会場・夜景＆水面反射・屋上散歩版）</div>
+  <div class="ld-sub" id="ld-msg">全会場の遠景LOD・地上＆大屋根リング屋上の精密歩行マップを読み込んでいます…</div>
   <div class="ld-bar"><div class="ld-fill" id="ld-fill"></div></div>
 </div>
 
 <div class="hud-top">
   <div class="bar" id="top-bar">
-    <div class="brand"><span class="dot"></span><span>万博散歩 HQ（全会場）</span></div>
+    <div class="brand"><span class="dot"></span><span>万博散歩 HQ</span></div>
     <button class="chip active" data-time="day">☀️ 昼</button>
     <button class="chip" data-time="sunset">🌇 夕日</button>
     <button class="chip" data-time="twilight">🌆 黄昏</button>
     <button class="chip" data-time="night">🌃 夜</button>
     <button class="chip accent" id="btn-fireworks" title="大阪湾でスターマイン花火を打ち上げ">🎆 花火</button>
     <button class="chip" id="btn-sound" title="BGM・花火・噴水・波音のON/OFF">🔇 音</button>
+    <button class="chip on" id="btn-labels" title="頭上のパビリオン名表示ON/OFF">🏷 館名</button>
+    <button class="chip sky" id="btn-open-map" title="全会場マップを開いて目的地へ自動案内">🗺 地図</button>
   </div>
 
   <div id="perf-wrap">
@@ -129,7 +168,7 @@
       <div class="pf-row"><span>フレームレート</span><b id="pf-fps-detail">-- fps (min --)</b></div>
       <div class="pf-row"><span>三角形 / DrawCalls</span><b id="pf-draws">-- / --</b></div>
       <div class="pf-row"><span>GPU Geo / Tex</span><b id="pf-mem">-- / --</b></div>
-      <div class="pf-row"><span>現在地 (ENU)</span><b id="pf-pos">--</b></div>
+      <div class="pf-row"><span>現在地 / フロア</span><b id="pf-pos">--</b></div>
       <div class="pf-sec">
         <div class="pf-lbl">全24ゾーン ストリーミング（緑=高画質 / 灰=遠景LOD）</div>
         <div class="pf-zones" id="pf-zones"></div>
@@ -164,10 +203,52 @@
   </div>
 </div>
 
-<div id="spot-sheet" aria-label="全20スポット一覧">
+<div id="guide-pill">
+  <span id="guide-text">🧭 自動案内中…</span>
+  <button class="chip accent" id="btn-stop-guide">⏹ 停止</button>
+</div>
+
+<div id="mini-map-card" title="クリックで全会場マップを開いて目的地案内">
+  <canvas id="mini-map" width="344" height="252"></canvas>
+  <div class="mini-meta">
+    <b id="mini-floor">地上歩行</b>
+    <span>タップで拡大＆案内</span>
+  </div>
+</div>
+
+<div id="map-modal" aria-label="万博全会場マップ">
+  <div class="map-box">
+    <div class="map-head">
+      <div class="map-title">🗺 万博全会場マップ（地図上のどこでもタップで案内＆移動）</div>
+      <div class="map-actions">
+        <button class="chip" id="btn-map-zoom">🔍 周辺拡大</button>
+        <button class="chip sky" id="btn-map-roof">🌉 リング屋上へ</button>
+        <button class="chip accent" id="btn-map-lap">🔄 屋上1周散歩</button>
+        <button class="chip" id="btn-map-close">✕ 閉じる</button>
+      </div>
+    </div>
+    <div class="map-canvas-wrap">
+      <canvas id="full-map" width="960" height="600"></canvas>
+    </div>
+    <div class="map-foot">
+      <span id="map-pick-info">地図上の好きな場所やパビリオンをタップして目的地を選べます</span>
+      <div class="map-actions">
+        <button class="chip sky" id="btn-map-walk" disabled>🧭 ここまで歩いて案内</button>
+        <button class="chip active" id="btn-map-warp" disabled>📍 ここへ瞬間移動</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="spot-sheet" aria-label="全スポット案内＆ワープ一覧">
   <div class="sheet-head">
-    <div class="sheet-title">🗺 万博会場 全20絶景ワープ</div>
+    <div class="sheet-title">🧭 万博会場 全スポット（タップで瞬間移動 ／ 🧭で自動散歩案内）</div>
     <button class="chip" id="btn-sheet-close">✕ 閉じる</button>
+  </div>
+  <div class="sheet-special">
+    <button class="chip sky" id="btn-sheet-roof">🌉 大屋根リング屋上（徒歩で上がる）</button>
+    <button class="chip accent" id="btn-sheet-lap">🔄 大屋根リング屋上 2km 1周自動散歩</button>
+    <button class="chip" id="btn-sheet-map">🗺 地図から場所を選ぶ</button>
   </div>
   <div id="sheet-body"></div>
 </div>
@@ -177,16 +258,18 @@
 
 <div class="hud-bottom">
   <div class="spot-bar" id="spot-bar">
-    <button class="chip accent" id="btn-all-spots">🗺 全20エリア</button>
+    <button class="chip accent" id="btn-all-spots">🧭 案内・全スポット</button>
   </div>
   <div class="ctrl-bar">
+    <button class="chip sky" id="btn-roof-toggle" title="大屋根リング屋上スカイウォーク（徒歩）へ切替">🌉 屋上</button>
+    <button class="chip accent" id="btn-roof-lap" title="大屋根リング屋上を自動で1周（2km）散歩" hidden>🔄 1周散歩</button>
     <button class="chip active" id="btn-walk-speed" title="移動速度を切替">🚶 歩く</button>
-    <button class="chip" id="btn-fly" title="地上歩行 / 自由飛行を切替">🕊 飛行: OFF</button>
+    <button class="chip" id="btn-fly" title="地上・屋上歩行 / 自由飛行を切替">🕊 飛行: OFF</button>
   </div>
 </div>
 
 <div class="credit">出典：国土交通省「2025年大阪・関西万博 3D都市モデル（Project PLATEAU）」非営利利用＋外観復元モデル</div>
 
-<script type="module" src="./app.js?v=hq-whole-1"></script>
+<script type="module" src="./app.js?v=hq-whole-2"></script>
 </body>
 </html>

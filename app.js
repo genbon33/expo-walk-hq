@@ -2,12 +2,15 @@ import * as T from './three.module.min.js';
 import {createAtmosphere} from './atmosphere.js';
 import {realisticSky} from './sky-real.js';
 import {createPostBloom} from './post-bloom.js';
-import {navigatorFor, isWalkable} from './navigation.js';
+import {navigatorFor, isWalkable, distance, heading, turn} from './navigation.js';
+import {floorLinks} from './floor-links.js';
 import {loadGLB, loadTextureWebP} from './glb-loader.js';
 import {createFireworks} from './fireworks.js';
 import {createFountainShow, FOUNTAIN_CENTER} from './fountain-show.js';
-import {WATER_LEVEL} from './water-reflection.js';
 import {createSoundscape} from './soundscape.js';
+import {createHQWater} from './hq-water.js';
+import {buildWalkLayer, drawHQMap} from './hq-minimap.js';
+import {createPavilionLabels} from './hq-labels.js';
 
 const params = new URLSearchParams(location.search);
 if (params.get('clean') === '1') document.body.classList.add('clean');
@@ -16,6 +19,7 @@ const isTouch = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoin
 if (isTouch) document.body.classList.add('touch');
 
 const canvas = document.getElementById('c');
+const labelLayer = document.getElementById('label-layer');
 const ldEl = document.getElementById('loading');
 const ldMsg = document.getElementById('ld-msg');
 const ldFill = document.getElementById('ld-fill');
@@ -35,30 +39,52 @@ const spotSheet = document.getElementById('spot-sheet');
 const sheetBody = document.getElementById('sheet-body');
 const btnAllSpots = document.getElementById('btn-all-spots');
 const btnSheetClose = document.getElementById('btn-sheet-close');
+const btnSheetRoof = document.getElementById('btn-sheet-roof');
+const btnSheetLap = document.getElementById('btn-sheet-lap');
+const btnSheetMap = document.getElementById('btn-sheet-map');
 const btnSpeed = document.getElementById('btn-walk-speed');
 const btnFly = document.getElementById('btn-fly');
+const btnRoofToggle = document.getElementById('btn-roof-toggle');
+const btnRoofLap = document.getElementById('btn-roof-lap');
 const btnGI = document.getElementById('btn-gi');
 const btnBgm = document.getElementById('btn-bgm');
 const btnSound = document.getElementById('btn-sound');
+const btnLabels = document.getElementById('btn-labels');
+const btnOpenMap = document.getElementById('btn-open-map');
 const btnFireworks = document.getElementById('btn-fireworks');
 const bgmVolEl = document.getElementById('bgm-vol');
 const bgmPctEl = document.getElementById('bgm-pct');
 const sfxVolEl = document.getElementById('sfx-vol');
 const sfxPctEl = document.getElementById('sfx-pct');
+const guidePill = document.getElementById('guide-pill');
+const guideText = document.getElementById('guide-text');
+const btnStopGuide = document.getElementById('btn-stop-guide');
+const miniMapCard = document.getElementById('mini-map-card');
+const miniMapCanvas = document.getElementById('mini-map');
+const miniFloorEl = document.getElementById('mini-floor');
+const mapModal = document.getElementById('map-modal');
+const fullMapCanvas = document.getElementById('full-map');
+const btnMapZoom = document.getElementById('btn-map-zoom');
+const btnMapRoof = document.getElementById('btn-map-roof');
+const btnMapLap = document.getElementById('btn-map-lap');
+const btnMapClose = document.getElementById('btn-map-close');
+const mapPickInfo = document.getElementById('map-pick-info');
+const btnMapWalk = document.getElementById('btn-map-walk');
+const btnMapWarp = document.getElementById('btn-map-warp');
 
 let toastTimer = null;
 function showToast(text) {
   toastEl.textContent = text;
   toastEl.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2700);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800);
 }
 function setProgress(pct, msg) {
   ldFill.style.width = `${Math.round(pct * 100)}%`;
   if (msg) ldMsg.textContent = msg;
 }
 
-// Quality profiles: PC High (5 simultaneous HQ zones + 4K shadow) vs Smartphone Auto-Light (3 zones + 2K shadow)
+// Quality profiles: PC High (5 HQ zones + 4K shadow) vs Smartphone Auto-Light (3 zones + 2K shadow)
 const PROFILES = {
   high: {
     label: 'PC最高',
@@ -133,6 +159,9 @@ const atmCtrl = createAtmosphere();
 const atm = atmCtrl.state;
 const sky = realisticSky(T, scene);
 
+// Real-time Planar Mirror Reflection Water (Water Plaza + Connected Sea)
+const hqWater = createHQWater(renderer, scene, isTouch);
+
 // Osaka Bay Fireworks & Water Plaza Fountain Show + Spatial Soundscape
 const fireworks = createFireworks(scene, isTouch);
 const fountainShow = createFountainShow(scene, isTouch);
@@ -162,7 +191,6 @@ function updateEnvironmentIBL(force = false) {
   }
   if (!force && (Math.abs(atm.clock - lastEnvClock) < 0.04 || envCooldown > 0)) return;
   envSky.applyAtmosphere(atm, elapsedTime, null, true);
-  // Keep warm night plaza ground reflection in IBL so metallic facades & null2 mirror stay lively at night!
   const gDay = Math.max(0, 1.0 - atm.nightMix);
   const gNight = atm.nightMix;
   envGroundMat.color.setRGB(
@@ -178,7 +206,7 @@ function updateEnvironmentIBL(force = false) {
   envCooldown = 0.18;
 }
 
-// Player-following texel-snapped high-res directional sun/moon shadow
+// Player-following texel-snapped directional sun/moon shadow
 const dirLight = new T.DirectionalLight(0xfff2e4, 2.35);
 dirLight.castShadow = true;
 const shadowTarget = new T.Object3D();
@@ -189,45 +217,39 @@ scene.add(dirLight);
 const hemiLight = new T.HemisphereLight(0xeef3fb, 0x92816e, 0.16);
 scene.add(hemiLight);
 
-// --- Whole-Venue Festive Night Illumination Anchors (28 landmarks across 1.6km Expo) ---
-// Coordinates in Three.js: [E, Up, -N]
+// 29 Whole-Venue Festive Night Illumination Anchors [E, Up, -N]
 const WHOLE_NIGHT_ANCHORS = [
-  // East Area & Domestic Pavilions
-  {pos: [426, 5.5, -62],   color: 0xffc67a, baseInt: 46, dist: 48},   // Sumitomo entrance & louvers
-  {pos: [515, 9.5, -110],  color: 0xffd59c, baseInt: 68, dist: 72},   // East Gate plaza & canopy
-  {pos: [408, 7.5, -155],  color: 0xffcfa0, baseInt: 52, dist: 56},   // NTT Pavilion
-  {pos: [358, 9.0, -198],  color: 0xffd8a8, baseInt: 60, dist: 64},   // Osaka Healthcare
-  {pos: [386, 6.5, -96],   color: 0xffcf94, baseInt: 48, dist: 48},   // Pop-up Stage East Outer
-  {pos: [388, 8.5, 86],    color: 0xffc98a, baseInt: 58, dist: 62},   // Japan Pavilion
-  {pos: [502, 8.0, 18],    color: 0xffd4a4, baseInt: 54, dist: 58},   // Nomo no Kuni / Mitsubishi
-  {pos: [382, 8.0, 180],   color: 0xffc882, baseInt: 54, dist: 60},   // Shine Hat / Ray Garden
-  // 2km Grand Ring 8 Compass Uplight Hubs
-  {pos: [314, 10.5, -35],  color: 0xffb862, baseInt: 78, dist: 85},   // Grand Ring East
-  {pos: [222, 10.5, -220], color: 0xffb862, baseInt: 72, dist: 85},   // Grand Ring NE
-  {pos: [0, 10.5, -308],   color: 0xffb862, baseInt: 72, dist: 85},   // Grand Ring North
-  {pos: [-220, 10.5, -220],color: 0xffb862, baseInt: 72, dist: 85},   // Grand Ring NW
-  {pos: [-308, 10.5, 0],   color: 0xffb862, baseInt: 78, dist: 85},   // Grand Ring West
-  {pos: [-215, 10.5, 222], color: 0xffb862, baseInt: 78, dist: 85},   // Grand Ring SW
-  {pos: [-45, 11.0, 305],  color: 0xffb862, baseInt: 84, dist: 92},   // Grand Ring South (Water Plaza)
-  {pos: [215, 10.5, 222],  color: 0xffb862, baseInt: 72, dist: 85},   // Grand Ring SE
-  // Inner Ring International & Signature Pavilions
-  {pos: [200, 8.5, -18],   color: 0xffd8aa, baseInt: 64, dist: 68},   // France / USA
-  {pos: [218, 8.0, -128],  color: 0xffcf88, baseInt: 54, dist: 58},   // Malaysia / Ireland
-  {pos: [148, 8.5, -210],  color: 0xffcfa0, baseInt: 60, dist: 65},   // Germany / Korea
-  {pos: [28, 7.5, -105],   color: 0xffca84, baseInt: 52, dist: 62},   // Forest of Tranquility
-  {pos: [76, 8.5, 36],     color: 0xffce8e, baseInt: 64, dist: 70},   // China / Kuwait
-  {pos: [-18, 8.0, 152],   color: 0xcfe4ff, baseInt: 66, dist: 66},   // null2 (cool-silver plaza highlight)
-  {pos: [-66, 9.5, 198],   color: 0xffcf92, baseInt: 78, dist: 88},   // Water Plaza Bleachers & Promenade
-  {pos: [-86, 8.5, -242],  color: 0xffc882, baseInt: 62, dist: 68},   // Saudi / Australia / Spain
-  {pos: [-168, 8.0, 92],   color: 0xffd4a2, baseInt: 58, dist: 64},   // UK / Poland / Earth Mart
-  {pos: [-275, 8.5, -30],  color: 0xffcfa0, baseInt: 64, dist: 68},   // Italy / Singapore / Netherlands
-  // West Area
-  {pos: [-560, 9.5, -245], color: 0xffd49a, baseInt: 72, dist: 78},   // West Gate Plaza
-  {pos: [-690, 9.5, -555], color: 0xc8deff, baseInt: 70, dist: 80},   // Future City / Kaze-no-Hiroba
-  {pos: [-756, 9.5, -425], color: 0xffc478, baseInt: 66, dist: 74},   // Matsuri Arena
+  {pos: [426, 5.5, -62],   color: 0xffc67a, baseInt: 46, dist: 48},
+  {pos: [515, 9.5, -110],  color: 0xffd59c, baseInt: 68, dist: 72},
+  {pos: [408, 7.5, -155],  color: 0xffcfa0, baseInt: 52, dist: 56},
+  {pos: [358, 9.0, -198],  color: 0xffd8a8, baseInt: 60, dist: 64},
+  {pos: [386, 6.5, -96],   color: 0xffcf94, baseInt: 48, dist: 48},
+  {pos: [388, 8.5, 86],    color: 0xffc98a, baseInt: 58, dist: 62},
+  {pos: [502, 8.0, 18],    color: 0xffd4a4, baseInt: 54, dist: 58},
+  {pos: [382, 8.0, 180],   color: 0xffc882, baseInt: 54, dist: 60},
+  {pos: [314, 10.5, -35],  color: 0xffb862, baseInt: 78, dist: 85},
+  {pos: [222, 10.5, -220], color: 0xffb862, baseInt: 72, dist: 85},
+  {pos: [0, 10.5, -308],   color: 0xffb862, baseInt: 72, dist: 85},
+  {pos: [-220, 10.5, -220],color: 0xffb862, baseInt: 72, dist: 85},
+  {pos: [-308, 10.5, 0],   color: 0xffb862, baseInt: 78, dist: 85},
+  {pos: [-215, 10.5, 222], color: 0xffb862, baseInt: 78, dist: 85},
+  {pos: [-45, 11.0, 305],  color: 0xffb862, baseInt: 84, dist: 92},
+  {pos: [215, 10.5, 222],  color: 0xffb862, baseInt: 72, dist: 85},
+  {pos: [200, 8.5, -18],   color: 0xffd8aa, baseInt: 64, dist: 68},
+  {pos: [218, 8.0, -128],  color: 0xffcf88, baseInt: 54, dist: 58},
+  {pos: [148, 8.5, -210],  color: 0xffcfa0, baseInt: 60, dist: 65},
+  {pos: [28, 7.5, -105],   color: 0xffca84, baseInt: 52, dist: 62},
+  {pos: [76, 8.5, 36],     color: 0xffce8e, baseInt: 64, dist: 70},
+  {pos: [-18, 8.0, 152],   color: 0xcfe4ff, baseInt: 66, dist: 66},
+  {pos: [-66, 9.5, 198],   color: 0xffcf92, baseInt: 78, dist: 88},
+  {pos: [-86, 8.5, -242],  color: 0xffc882, baseInt: 62, dist: 68},
+  {pos: [-168, 8.0, 92],   color: 0xffd4a2, baseInt: 58, dist: 64},
+  {pos: [-275, 8.5, -30],  color: 0xffcfa0, baseInt: 64, dist: 68},
+  {pos: [-560, 9.5, -245], color: 0xffd49a, baseInt: 72, dist: 78},
+  {pos: [-690, 9.5, -555], color: 0xc8deff, baseInt: 70, dist: 80},
+  {pos: [-756, 9.5, -425], color: 0xffc478, baseInt: 66, dist: 74},
 ];
 
-// Pool of 6 relocating landmark warm lights + 2 player-neighborhood warm street-fill lights + 1 firework/fountain sky flash
 const landmarkLightPool = Array.from({length: 6}, () => {
   const pl = new T.PointLight(0xffc880, 0, 75, 1.55);
   pl.castShadow = false;
@@ -269,89 +291,12 @@ function updateDynamicNightLights() {
     slot.baseInt = pick.baseInt;
     slot.light.intensity = pick.baseInt * lampEase;
   }
-  // Gentle warm streetlamp-like aura around the player's neighborhood so walking anywhere at night feels warm & inviting
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
-  playerFillLights[0].position.set(cx + fx * 14, Math.min(18, camera.position.y + 6.5), cz + fz * 14);
+  playerFillLights[0].position.set(cx + fx * 14, Math.min(28, camera.position.y + 6.5), cz + fz * 14);
   playerFillLights[0].intensity = 28 * lampEase;
-  playerFillLights[1].position.set(cx - fx * 10 + fz * 12, Math.min(22, camera.position.y + 8.5), cz - fz * 10 - fx * 12);
+  playerFillLights[1].position.set(cx - fx * 10 + fz * 12, Math.min(30, camera.position.y + 8.5), cz - fz * 10 - fx * 12);
   playerFillLights[1].intensity = 22 * lampEase;
 }
-
-// --- Animated Reflective Connected Sea & Water Plaza Ocean Surface ---
-let waterNormalTex = null;
-let seaWaterMat = null;
-function buildConnectedSeaWater() {
-  // Procedural tileable ocean ripple normal map (256x256)
-  const sz = 256;
-  const data = new Uint8Array(sz * sz * 4);
-  for (let y = 0; y < sz; y++) {
-    for (let x = 0; x < sz; x++) {
-      const u = (x / sz) * Math.PI * 2;
-      const v = (y / sz) * Math.PI * 2;
-      const dx = Math.cos(u * 3 + v * 2) * 0.35 + Math.cos(u * 7 - v * 4) * 0.22 + Math.cos(u * 11 + v * 9) * 0.14;
-      const dy = Math.sin(v * 4 - u * 2) * 0.35 + Math.sin(v * 6 + u * 5) * 0.22 + Math.sin(v * 13 - u * 8) * 0.14;
-      const nx = -dx * 0.18, ny = -dy * 0.18, nz = 1.0;
-      const inv = 1 / Math.hypot(nx, ny, nz);
-      const idx = (y * sz + x) * 4;
-      data[idx] = Math.round((nx * inv * 0.5 + 0.5) * 255);
-      data[idx + 1] = Math.round((ny * inv * 0.5 + 0.5) * 255);
-      data[idx + 2] = Math.round((nz * inv * 0.5 + 0.5) * 255);
-      data[idx + 3] = 255;
-    }
-  }
-  waterNormalTex = new T.DataTexture(data, sz, sz, T.RGBAFormat);
-  waterNormalTex.wrapS = waterNormalTex.wrapT = T.RepeatWrapping;
-  waterNormalTex.repeat.set(6, 6);
-  waterNormalTex.needsUpdate = true;
-
-  // Exact Connected Sea + Water Plaza polygon in ENU (E, N) from Blender shoreline survey
-  const seaPoly = [
-    [-318.2, -130.0], [-536.1, -62.2], [-621.3, -189.2], [-560.3, -301.6],
-    [-406.6, -573.3], [-360.1, -606.9], [126.5, -645.5], [334.2, -322.1],
-    [201.1, -281.4], [145.1, -313.8], [71.3, -338.1], [7.0, -345.3],
-    [-70.3, -337.8], [-144.0, -313.3], [-210.3, -272.9], [-265.8, -218.8],
-    [-301.7, -165.1],
-  ];
-  const plazaPoly = [
-    [-264.9, -142.7], [-236.5, -186.9], [-190.7, -234.1], [-135.8, -270.1],
-    [-128.1, -252.8], [-106.0, -262.6], [-114.5, -280.1], [-73.1, -293.3],
-    [-68.9, -276.2], [-37.9, -282.9], [-41.3, -299.8], [4.4, -302.3],
-    [56.9, -296.7], [107.5, -282.1], [143.3, -265.3], [90.0, -225.0],
-    [-10.0, -215.0], [-115.0, -210.0], [-200.0, -172.0],
-  ];
-
-  seaWaterMat = new T.MeshStandardMaterial({
-    color: new T.Color(0x163854),
-    roughness: 0.08,
-    metalness: 0.88,
-    normalMap: waterNormalTex,
-    normalScale: new T.Vector2(0.18, 0.18),
-    envMapIntensity: 2.35,
-  });
-
-  const makeWaterMesh = (pts, yOff) => {
-    const shape = new T.Shape();
-    pts.forEach(([e, n], i) => (i === 0 ? shape.moveTo(e, n) : shape.lineTo(e, n)));
-    shape.closePath();
-    const geo = new T.ShapeGeometry(shape, 1);
-    geo.rotateX(-Math.PI / 2);
-    // Normalize UV to world scale (~24m tile)
-    const pos = geo.attributes.position;
-    const uv = geo.attributes.uv;
-    for (let i = 0; i < pos.count; i++) {
-      uv.setXY(i, pos.getX(i) / 48, pos.getZ(i) / 48);
-    }
-    uv.needsUpdate = true;
-    const mesh = new T.Mesh(geo, seaWaterMat);
-    mesh.position.y = WATER_LEVEL + yOff;
-    mesh.receiveShadow = true;
-    scene.add(mesh);
-    return mesh;
-  };
-  makeWaterMesh(seaPoly, -0.02);
-  makeWaterMesh(plazaPoly, 0.01);
-}
-buildConnectedSeaWater();
 
 function configureShadowsForProfile() {
   const sz = Math.min(renderer.capabilities.maxTextureSize, profile.shadowRes);
@@ -382,17 +327,38 @@ function resize() {
   renderer.setPixelRatio(dpr);
   renderer.setSize(w, h, false);
   postBloom.resize(Math.round(w * dpr), Math.round(h * dpr));
+  hqWater.resize(w, h);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
 
-// --- State ---
+// --- Core State ---
 let manifest = null;
+let venueMeta = null;
+let walkLayer = null;
+let pavilionLabels = null;
 let giScale = 1.6;
 let blenderDaySun = new T.Vector3(0.31598, 0.4551, -0.83249).normalize();
-let walkNav = null;
 let elapsedTime = 0;
+let forceReflectNext = true;
+
+// Multi-Floor Navigation ('ground' | 'stairs' | 'roof') + Portal Links + Auto-Walk Guide
+const floors = {};
+let links = null;
+let currentLevel = 'ground';
+let autoWaypoints = [];
+let autoGoalLabel = '';
+let autoGoalPt = null;
+let autoGoalFacing = null;
+let autoIsLap = false;
+let holdLookUntil = 0;
+
+// Map Modal Interactive Pick State
+let mapZoom = false;
+let fullMapUnproject = null;
+let mapPickedENU = null;
+let mapPickedName = '';
 
 // Player / Camera state (Three.js: x=E, y=Up, z=-N)
 let yaw = 0, pitch = 0;
@@ -459,7 +425,6 @@ function pickLuminousColor(mn, m, defaultCol) {
     const r = m.color.r, g = m.color.g, b = m.color.b;
     const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
     if (lum > 0.12) {
-      // Lift vibrant colors while keeping hue authentic
       const boost = Math.min(1.6, 0.88 / Math.max(0.25, Math.max(r, g, b)));
       return [Math.min(1, r * boost), Math.min(1, g * boost), Math.min(1, b * boost)];
     }
@@ -473,9 +438,8 @@ function classifyMaterial(m) {
   const isMirror = RE_MIRROR.test(mn);
   const isWater = RE_WATER.test(mn) && !RE_WATER_EXC.test(mn);
   const isMetal = isMirror || (m.metalness || 0) > 0.35;
-  const isGlass = m.isMeshPhysicalMaterial || (RE_GLASS.test(mn) && !/白文字|抜き文字/.test(mn));
+  const isGlass = !isMirror && (m.isMeshPhysicalMaterial || (RE_GLASS.test(mn) && !/白文字|抜き文字/.test(mn)));
 
-  // Preserve any native Blender emissive
   const nativeEm = (m.emissive && m.emissiveIntensity > 0.05 && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.04)
     ? {col: [m.emissive.r, m.emissive.g, m.emissive.b], val: m.emissiveIntensity}
     : null;
@@ -537,7 +501,6 @@ function applyZoneMaterialsLighting(rec) {
   const lampEase = lampMix * lampMix * (3 - 2 * lampMix);
 
   const lmDay = giScale * 1.28;
-  // Retain a touch of baked GI bounce even at dusk/night so architectural eaves stay legible and rich
   const lmNow = lmDay * (Math.pow(Math.max(0, 1.0 - c * 0.54), 1.6) + 0.07 * nightFactor);
   const aoNow = 0.34 + 0.56 * Math.min(1.0, c * 0.65);
   const envBase = 0.26 * dayFactor + 0.52 * sunsetFactor * (1 - nightFactor) + 0.38 * nightFactor;
@@ -602,7 +565,6 @@ function applyDistantLodNight(lampEase) {
       m.emissive.setRGB(0.24, 0.20, 0.16, T.LinearSRGBColorSpace);
       m.emissiveIntensity = 0.04 * lampEase;
     } else {
-      // Subtle warm evening venue silhouette glow on far pavilions so horizon never feels dead/lonely
       m.emissive.setRGB(lm.col[0] * 0.95, lm.col[1] * 0.78, lm.col[2] * 0.56, T.LinearSRGBColorSpace);
       m.emissiveIntensity = 0.12 * lampEase;
     }
@@ -643,7 +605,6 @@ function applyGlobalLighting() {
       dirLight.color.copy(new T.Color(0.76, 0.40, 0.52)).lerp(dirColNight, f);
       dirLight.intensity = 0.56 * (1 - f) + 0.42 * f;
     }
-    // Warm, festive night hemisphere bounce so plazas & greenery stay lively instead of pitch-black!
     hemiLight.color.copy(atm.hemiSky).lerp(new T.Color(0xf6f3ee), dayFactor * 0.42).lerp(new T.Color(0x425e9c), nightFactor * 0.55);
     hemiLight.groundColor.copy(atm.hemiGround).lerp(new T.Color(0x9a8874), dayFactor * 0.50).lerp(new T.Color(0x63452c), nightFactor * 0.72);
     hemiLight.intensity = 0.15 * dayFactor + 0.42 * sunsetFactor * (1 - nightFactor) + 0.58 * nightFactor;
@@ -658,21 +619,15 @@ function applyGlobalLighting() {
   const lampMix = Math.max(0, Math.min(1, (c - 0.45) / 1.45));
   lastLampEase = lampMix * lampMix * (3 - 2 * lampMix);
 
-  if (seaWaterMat) {
-    seaWaterMat.color.copy(atm.waterDeep).lerp(atm.waterShallow, 0.45);
-    seaWaterMat.envMapIntensity = 2.0 + 0.8 * Math.max(sunsetFactor, nightFactor);
-  }
-
   updateDynamicNightLights();
   applyDistantLodNight(lastLampEase);
   for (const rec of zoneRecords.values()) {
     if (rec.status === 'loaded') applyZoneMaterialsLighting(rec);
   }
-  // Gently lift night exposure so night pavilion architecture & glowing logos feel luminous and rich
   renderer.toneMappingExposure = atm.exposure * (1.0 + 0.14 * nightFactor);
+  forceReflectNext = true;
 }
 
-// Texel-snapped shadow camera following player smoothly across the entire 1.6km Expo venue
 const _fwd = new T.Vector3();
 const _shadowDir = new T.Vector3();
 function updateFollowingShadow() {
@@ -688,7 +643,7 @@ function updateFollowingShadow() {
   const snap = Math.max(1.0, (profile.shadowHalf * 2) / 32);
   const sx = Math.round(cx / snap) * snap;
   const sz = Math.round(cz / snap) * snap;
-  shadowTarget.position.set(sx, 2.5, sz);
+  shadowTarget.position.set(sx, currentLevel === 'roof' ? 14.0 : 2.5, sz);
   dirLight.position.copy(shadowTarget.position).addScaledVector(_shadowDir, 120);
 }
 
@@ -765,7 +720,6 @@ async function loadZone(rec) {
       obj.receiveShadow = !isGlass;
 
       let m = obj.material;
-      // CRITICAL: Isolate lightmapped materials from non-uv1 meshes to prevent WebGL uv1 shader errors
       if (hasLM) {
         let cloned = lmCloneMap.get(m.uuid);
         if (!cloned) {
@@ -781,7 +735,6 @@ async function loadZone(rec) {
       if (!seenMats.has(m)) {
         seenMats.add(m);
         const mn = m.name || '';
-        // Fix Blender multi-TEX_IMAGE conflict on East promenade paving
         if (mn.includes('さざ波舗装') || mn.includes('大屋根リングへ続く灰色の平板')) {
           m.map = null;
           m.color.setHex(mn.includes('さざ波') ? 0xd2d5d1 : 0xc6c9c5);
@@ -830,6 +783,7 @@ async function loadZone(rec) {
 
     const lodNode = lodZoneNodes.get(zid);
     if (lodNode) lodNode.visible = false;
+    forceReflectNext = true;
   } catch (err) {
     console.error(`Zone load failed (${zid}):`, err);
     rec.status = 'unloaded';
@@ -852,7 +806,6 @@ function updateStreaming() {
   }
   ranked.sort((a, b) => a.edge - b.edge);
 
-  // 1. Unload zones beyond unloadEdge
   const loaded = [];
   for (const item of ranked) {
     if (item.rec.status === 'loaded') {
@@ -863,14 +816,11 @@ function updateStreaming() {
       }
     }
   }
-
-  // 2. Enforce maxZones cap
   while (loaded.length > profile.maxZones) {
     const far = loaded.pop();
     disposeZoneGroup(far.rec);
   }
 
-  // 3. Load nearest unloaded zones with distance-priority eviction
   let inFlightOrLoaded = 0;
   for (const rec of zoneRecords.values()) {
     if (rec.status === 'loaded' || rec.status === 'loading') inFlightOrLoaded++;
@@ -894,18 +844,196 @@ function updateStreaming() {
   }
 }
 
-// --- Walkability & Camera Helpers ---
+// --- Multi-Floor Walking, Grand Ring 2km Skywalk & Collision-Free Auto-Guide ---
 function enuToThree(e, n, u) {
   return new T.Vector3(e, u, -n);
 }
 
+function findNearestWalkable(nav, e, n, maxR = 16) {
+  if (!nav) return [e, n];
+  if (isWalkable(nav.height(e, n) * 1000)) return [e, n];
+  for (let r = 1; r <= maxR; r += 1) {
+    for (let a = 0; a < 16; a++) {
+      const th = (a / 16) * Math.PI * 2;
+      const ce = e + Math.cos(th) * r;
+      const cn = n + Math.sin(th) * r;
+      if (isWalkable(nav.height(ce, cn) * 1000)) return [ce, cn];
+    }
+  }
+  return null;
+}
+
+function updateFloorUI() {
+  const onRoof = currentLevel === 'roof' && !freeFly;
+  btnRoofToggle.textContent = onRoof ? '⬇ 地上へ' : '🌉 屋上';
+  btnRoofToggle.classList.toggle('active', onRoof);
+  btnRoofLap.hidden = !onRoof;
+  btnFly.textContent = freeFly ? '🕊 飛行: ON' : '🕊 飛行: OFF';
+  btnFly.classList.toggle('on', freeFly);
+  miniFloorEl.textContent = freeFly ? '自由飛行' : (currentLevel === 'roof' ? '大屋根リング屋上' : (currentLevel === 'stairs' ? '東階段エリア' : '地上歩行'));
+}
+
+function stopAutoGuide(silent = true) {
+  if (!autoWaypoints.length && !autoIsLap) return;
+  autoWaypoints = [];
+  autoGoalLabel = '';
+  autoGoalPt = null;
+  autoGoalFacing = null;
+  autoIsLap = false;
+  guidePill.classList.remove('show');
+  if (!silent) showToast('自動案内を停止しました');
+}
+
+function refreshGuideBanner() {
+  if (!autoWaypoints.length) {
+    guidePill.classList.remove('show');
+    return;
+  }
+  const cur = [camera.position.x, -camera.position.z];
+  let rem = distance(cur, autoWaypoints[0]);
+  for (let i = 1; i < autoWaypoints.length; i++) rem += distance(autoWaypoints[i - 1], autoWaypoints[i]);
+  guideText.textContent = autoIsLap
+    ? `🔄 大屋根リング屋上 1周散歩中（残り ${Math.round(rem)}m）`
+    : `🧭 ${autoGoalLabel} へ案内中（残り ${Math.round(rem)}m）`;
+  guidePill.classList.add('show');
+}
+
+function enterRoofWalk(targetPt = null, lookPt = null, silent = false) {
+  if (!floors.roof) return;
+  stopAutoGuide(true);
+  freeFly = false;
+  currentLevel = 'roof';
+  // Default: South Roof overlooking Water Plaza & Osaka Bay fireworks!
+  const pt = targetPt ? (findNearestWalkable(floors.roof.nav, targetPt[0], targetPt[1], 14) || [-61.7, -301.9]) : [-61.7, -301.9];
+  const h = floors.roof.nav.height(pt[0], pt[1]);
+  const eyeY = isWalkable(h * 1000) ? h + 1.65 : 14.2;
+  camera.position.set(pt[0], eyeY, -pt[1]);
+
+  const look = lookPt ? enuToThree(lookPt[0], lookPt[1], lookPt[2]) : enuToThree(-76.0, -210.0, 12.0);
+  const dir = look.sub(camera.position).normalize();
+  yaw = Math.atan2(-dir.x, -dir.z);
+  pitch = Math.asin(Math.max(-0.98, Math.min(0.98, dir.y)));
+  camera.rotation.set(pitch, yaw, 0, 'YXZ');
+
+  spotSheet.classList.remove('open');
+  mapModal.classList.remove('open');
+  updateFloorUI();
+  updateStreaming();
+  updateDynamicNightLights();
+  forceReflectNext = true;
+  if (!silent) showToast('🌉 大屋根リング屋上スカイウォーク（徒歩モード）へ上がりました');
+}
+
+function buildRoofLapFrom(startPt) {
+  const lap = venueMeta?.skywalk?.lap || [];
+  if (!lap.length || !floors.roof) return [];
+  let bestI = 0, bestD = Infinity;
+  for (let i = 0; i < lap.length; i++) {
+    const d = distance(startPt, lap[i]);
+    if (d < bestD) { bestD = d; bestI = i; }
+  }
+  const ordered = [];
+  for (let k = 0; k < lap.length; k++) {
+    ordered.push(lap[(bestI + k) % lap.length]);
+  }
+  ordered.push(lap[bestI]);
+  // Join smoothly from startPt to nearest lap vertex via roof collision-free A*
+  const joinFirst = floors.roof.nav.join(startPt, ordered[0]);
+  return [...(joinFirst.length ? joinFirst : [ordered[0]]), ...ordered.slice(1)];
+}
+
+function startRoofLap(silent = false) {
+  if (!floors.roof || !venueMeta?.skywalk?.lap?.length) return;
+  if (currentLevel !== 'roof' || freeFly) {
+    // Pick nearest lap point from player's current position to start the 2km panoramic walk!
+    const pe = camera.position.x, pn = -camera.position.z;
+    const lap = venueMeta.skywalk.lap;
+    let best = lap[0], bestD = Infinity;
+    for (const pt of lap) {
+      const d = distance([pe, pn], pt);
+      if (d < bestD) { bestD = d; best = pt; }
+    }
+    const idx = lap.indexOf(best);
+    const next = lap[(idx + 1) % lap.length];
+    enterRoofWalk(best, [next[0], next[1], 14.5], true);
+  }
+  const cur = [camera.position.x, -camera.position.z];
+  const way = buildRoofLapFrom(cur);
+  if (!way.length) return;
+  autoWaypoints = way;
+  autoGoalLabel = '大屋根リング屋上1周';
+  autoGoalPt = way[way.length - 1];
+  autoGoalFacing = null;
+  autoIsLap = true;
+  holdLookUntil = 0;
+  spotSheet.classList.remove('open');
+  mapModal.classList.remove('open');
+  refreshGuideBanner();
+  if (!silent) showToast('🔄 大屋根リング屋上 2km 1周散歩を開始！（ドラッグで自由に景色を見渡せます）');
+}
+
+function startAutoGuide(goalENU, label = '目的地', facingENU = null, targetLevel = 'ground') {
+  if (!floors.ground) return;
+  if (freeFly) {
+    freeFly = false;
+    currentLevel = 'ground';
+  }
+  if (targetLevel === 'roof' && currentLevel !== 'roof') {
+    enterRoofWalk(goalENU, facingENU ? [facingENU[0], facingENU[1], 14.5] : null, true);
+    return;
+  }
+  if (targetLevel === 'ground' && currentLevel !== 'ground') {
+    // Drop cleanly to nearest ground plaza below current spot or East Ring exit before routing
+    const gStart = findNearestWalkable(floors.ground.nav, camera.position.x, -camera.position.z, 26) || [336.0, 9.5];
+    currentLevel = 'ground';
+    const gh = floors.ground.nav.height(gStart[0], gStart[1]);
+    camera.position.set(gStart[0], isWalkable(gh * 1000) ? gh + 1.65 : 1.65, -gStart[1]);
+  }
+
+  const nav = floors[currentLevel]?.nav || floors.ground.nav;
+  const start = findNearestWalkable(nav, camera.position.x, -camera.position.z, 18);
+  const goal = findNearestWalkable(nav, goalENU[0], goalENU[1], 18);
+  if (!start || !goal) {
+    showToast('その場所への歩行ルートが見つかりませんでした（瞬間移動を使えます）');
+    return false;
+  }
+  if (distance(start, goal) < 1.8) {
+    showToast(`${label} に到着しています`);
+    return true;
+  }
+  const way = nav.join(start, goal);
+  if (!way.length) {
+    showToast('建物を避けるルートが見つかりませんでした（瞬間移動を使えます）');
+    return false;
+  }
+  autoWaypoints = way;
+  autoGoalLabel = label;
+  autoGoalPt = goal;
+  autoGoalFacing = facingENU;
+  autoIsLap = false;
+  holdLookUntil = 0;
+  spotSheet.classList.remove('open');
+  mapModal.classList.remove('open');
+  updateFloorUI();
+  refreshGuideBanner();
+  showToast(`🧭 ${label} へ自動案内を開始（建物回避ルート）`);
+  return true;
+}
+
 function warpToSpot(spot, silent = false) {
   if (!spot) return;
+  stopAutoGuide(true);
+  if (spot.id === 'water_ring_view' && floors.roof) {
+    enterRoofWalk([spot.enu[0], spot.enu[1]], spot.look, silent);
+    document.querySelectorAll('[data-spot]').forEach((b) => b.classList.toggle('active', b.dataset.spot === spot.id));
+    return;
+  }
   const [e, n, u] = spot.enu;
-  let eyeY = u;
   freeFly = !!spot.fly;
-  if (!freeFly && walkNav) {
-    const h = walkNav.height(e, n);
+  currentLevel = 'ground';
+  let eyeY = u;
+  if (!freeFly && floors.ground) {
+    const h = floors.ground.nav.height(e, n);
     if (isWalkable(h * 1000)) eyeY = h + 1.65;
   }
   camera.position.set(e, eyeY, -n);
@@ -915,14 +1043,15 @@ function warpToSpot(spot, silent = false) {
   pitch = Math.asin(Math.max(-0.98, Math.min(0.98, dir.y)));
   camera.rotation.set(pitch, yaw, 0, 'YXZ');
 
-  btnFly.textContent = freeFly ? '🕊 飛行: ON' : '🕊 飛行: OFF';
-  btnFly.classList.toggle('on', freeFly);
   document.querySelectorAll('[data-spot]').forEach((b) => {
     b.classList.toggle('active', b.dataset.spot === spot.id);
   });
   spotSheet.classList.remove('open');
+  mapModal.classList.remove('open');
+  updateFloorUI();
   updateStreaming();
   updateDynamicNightLights();
+  forceReflectNext = true;
   if (!silent) showToast(`移動：${spot.label}`);
 }
 
@@ -945,7 +1074,7 @@ function setQualityTier(tierKey, silent = false) {
   if (!silent) showToast(`画質設定：${profile.label}（最大${profile.maxZones}ゾーン / 影${profile.shadowRes}px）`);
 }
 
-// --- Soundscape (BGM + Spatial Fireworks + Fountain + Waves) ---
+// --- Soundscape ---
 function syncAudioButtons() {
   const on = soundscape.isEnabled();
   btnSound.textContent = on ? '🔊 音' : '🔇 音';
@@ -978,6 +1107,93 @@ sfxVolEl.addEventListener('input', () => {
 });
 document.addEventListener('visibilitychange', () => soundscape.setHidden(document.hidden));
 
+// --- Interactive Minimap & Full Map Modal ---
+function renderMaps() {
+  if (!venueMeta) return;
+  const pe = camera.position.x;
+  const pn = -camera.position.z;
+  const routePts = autoWaypoints.length ? autoWaypoints : [];
+  const goalPt = mapPickedENU || autoGoalPt;
+
+  if (!isTouch && miniMapCanvas.offsetParent !== null) {
+    drawHQMap(miniMapCanvas, {
+      e: pe, n: pn, yaw, level: currentLevel, route: routePts, goal: autoGoalPt,
+      meta: venueMeta, walkLayer, zoom: false, isMini: true,
+    });
+  }
+  if (mapModal.classList.contains('open')) {
+    fullMapUnproject = drawHQMap(fullMapCanvas, {
+      e: pe, n: pn, yaw, level: currentLevel, route: routePts, goal: goalPt,
+      meta: venueMeta, walkLayer, zoom: mapZoom, isMini: false,
+    });
+  }
+}
+
+function openMapModal() {
+  spotSheet.classList.remove('open');
+  mapModal.classList.add('open');
+  renderMaps();
+}
+function closeMapModal() {
+  mapModal.classList.remove('open');
+}
+
+miniMapCard.addEventListener('click', openMapModal);
+btnOpenMap.addEventListener('click', openMapModal);
+btnSheetMap.addEventListener('click', openMapModal);
+btnMapClose.addEventListener('click', closeMapModal);
+mapModal.addEventListener('click', (e) => { if (e.target === mapModal) closeMapModal(); });
+btnMapZoom.addEventListener('click', () => {
+  mapZoom = !mapZoom;
+  btnMapZoom.textContent = mapZoom ? '🗺 全体表示' : '🔍 周辺拡大';
+  btnMapZoom.classList.toggle('active', mapZoom);
+  renderMaps();
+});
+btnMapRoof.addEventListener('click', () => enterRoofWalk());
+btnMapLap.addEventListener('click', () => startRoofLap());
+
+fullMapCanvas.addEventListener('click', (e) => {
+  if (!fullMapUnproject || !venueMeta) return;
+  const rect = fullMapCanvas.getBoundingClientRect();
+  const cx = ((e.clientX - rect.left) / rect.width) * fullMapCanvas.width;
+  const cy = ((e.clientY - rect.top) / rect.height) * fullMapCanvas.height;
+  const [pe, pn] = fullMapUnproject(cx, cy);
+
+  // Snap nicely to nearest pavilion if clicked within 22m
+  let nearest = null, bestD = 22;
+  for (const pl of (venueMeta.sitePlaces || [])) {
+    const d = distance([pe, pn], pl.point);
+    if (d < bestD) { bestD = d; nearest = pl; }
+  }
+  if (nearest) {
+    mapPickedENU = nearest.goal || nearest.point;
+    mapPickedName = nearest.name;
+  } else {
+    mapPickedENU = [pe, pn];
+    mapPickedName = `選択地点 (E:${Math.round(pe)}, N:${Math.round(pn)})`;
+  }
+  const distM = Math.round(distance([camera.position.x, -camera.position.z], mapPickedENU));
+  mapPickInfo.textContent = `選択中：${mapPickedName}（現在地から約 ${distM}m）`;
+  btnMapWalk.disabled = false;
+  btnMapWarp.disabled = false;
+  renderMaps();
+});
+
+btnMapWalk.addEventListener('click', () => {
+  if (!mapPickedENU) return;
+  startAutoGuide(mapPickedENU, mapPickedName, null, 'ground');
+});
+btnMapWarp.addEventListener('click', () => {
+  if (!mapPickedENU) return;
+  const target = findNearestWalkable(floors.ground?.nav, mapPickedENU[0], mapPickedENU[1], 18) || mapPickedENU;
+  warpToSpot({
+    id: 'map_pick',
+    label: mapPickedName,
+    enu: [target[0], target[1], 1.65],
+    look: [0, 0, 8.0],
+  });
+});
+
 // --- UI Events ---
 perfBtn.addEventListener('click', (e) => {
   e.stopPropagation();
@@ -988,6 +1204,10 @@ btnAllSpots.addEventListener('click', (e) => {
   spotSheet.classList.toggle('open');
 });
 btnSheetClose.addEventListener('click', () => spotSheet.classList.remove('open'));
+btnSheetRoof.addEventListener('click', () => enterRoofWalk());
+btnSheetLap.addEventListener('click', () => startRoofLap());
+btnStopGuide.addEventListener('click', () => stopAutoGuide(false));
+
 addEventListener('click', (e) => {
   if (!e.target.closest('#perf-wrap')) perfPanel.classList.remove('open');
   if (!e.target.closest('#spot-sheet') && !e.target.closest('#btn-all-spots')) spotSheet.classList.remove('open');
@@ -1005,6 +1225,14 @@ btnGI.addEventListener('click', () => {
   updateEnvironmentIBL(true);
   applyGlobalLighting();
   showToast(giEnabled ? 'Cycles GI＋AO＋法線 ON' : '簡易比較モード（GI・AO・法線 OFF）');
+});
+
+btnLabels.addEventListener('click', () => {
+  if (!pavilionLabels) return;
+  const next = !pavilionLabels.isEnabled();
+  pavilionLabels.setEnabled(next);
+  btnLabels.classList.toggle('on', next);
+  showToast(next ? 'パビリオン名ラベル ON' : 'パビリオン名ラベル OFF');
 });
 
 document.getElementById('top-bar').addEventListener('click', (e) => {
@@ -1031,6 +1259,28 @@ btnFireworks.addEventListener('click', () => {
   showToast('🎆 大阪湾スターマイン花火を打ち上げ！（ウォータープラザ方向）');
 });
 
+btnRoofToggle.addEventListener('click', () => {
+  if (currentLevel === 'roof' && !freeFly) {
+    // Return cleanly to ground directly below or Water Plaza promenade
+    stopAutoGuide(true);
+    const gPt = findNearestWalkable(floors.ground?.nav, camera.position.x, -camera.position.z, 34) || [-66.5, -184.0];
+    warpToSpot({id: 'ground_drop', label: '地上エリア', enu: [gPt[0], gPt[1], 1.65], look: [gPt[0], gPt[1] - 40, 6.0]});
+  } else {
+    // Jump onto nearest point of the 2km Grand Ring Skywalk roof!
+    const lap = venueMeta?.skywalk?.lap || [[-61.7, -301.9]];
+    const pe = camera.position.x, pn = -camera.position.z;
+    let best = lap[0], bestD = Infinity;
+    for (const pt of lap) {
+      const d = distance([pe, pn], pt);
+      if (d < bestD) { bestD = d; best = pt; }
+    }
+    const idx = lap.indexOf(best);
+    const next = lap[(idx + 2) % lap.length];
+    enterRoofWalk(best, [next[0], next[1], 14.0]);
+  }
+});
+btnRoofLap.addEventListener('click', () => startRoofLap());
+
 btnSpeed.addEventListener('click', () => {
   speedIdx = (speedIdx + 1) % SPEEDS.length;
   btnSpeed.textContent = SPEEDS[speedIdx].label;
@@ -1038,10 +1288,10 @@ btnSpeed.addEventListener('click', () => {
 });
 
 btnFly.addEventListener('click', () => {
+  stopAutoGuide(true);
   freeFly = !freeFly;
-  btnFly.textContent = freeFly ? '🕊 飛行: ON' : '🕊 飛行: OFF';
-  btnFly.classList.toggle('on', freeFly);
-  showToast(freeFly ? '自由飛行モード（Q/Eで昇降）' : '地上歩行モード（建物衝突判定 ON）');
+  updateFloorUI();
+  showToast(freeFly ? '自由飛行モード（Q/Eで昇降）' : '地上・屋上歩行モード（建物衝突判定 ON）');
 });
 
 // --- Mouse Pointer-Lock Infinite Look + Keyboard WASD ---
@@ -1071,6 +1321,7 @@ addEventListener('pointermove', (e) => {
   yaw -= dx * sens;
   pitch = Math.max(-1.35, Math.min(1.35, pitch - dy * sens));
   camera.rotation.set(pitch, yaw, 0, 'YXZ');
+  holdLookUntil = performance.now() + 2400;
 });
 function endLook() {
   lookActive = false;
@@ -1087,6 +1338,9 @@ addEventListener('keydown', (e) => {
   moveKeys.add(e.code);
   if (e.code === 'KeyG') btnGI.click();
   if (e.code === 'KeyF') btnFireworks.click();
+  if (e.code === 'KeyM') {
+    if (mapModal.classList.contains('open')) closeMapModal(); else openMapModal();
+  }
 });
 addEventListener('keyup', (e) => moveKeys.delete(e.code));
 
@@ -1128,16 +1382,14 @@ addEventListener('pointerup', (e) => { if (e.pointerId === stickPid) resetStick(
 addEventListener('pointercancel', (e) => { if (e.pointerId === stickPid) resetStick(); });
 addEventListener('touchend', (e) => { if (e.touches.length === 0 && stickPid !== null) resetStick(); });
 
-// --- Quick favorite spots shown directly on the bottom bar ---
+// --- Quick Favorite Spots + Categorized Warp & Auto-Walk Sheet ---
 const QUICK_SPOT_IDS = [
-  'sumitomo_front', 'east_gate', 'grand_ring_east', 'france_usa',
-  'forest_center', 'null2', 'water_plaza', 'italy_sg',
-  'west_gate', 'future_city', 'aerial_whole',
+  'sumitomo_front', 'east_gate', 'grand_ring_east', 'water_ring_view',
+  'france_usa', 'forest_center', 'null2', 'water_plaza',
+  'italy_sg', 'west_gate', 'future_city', 'aerial_whole',
 ];
 
 function populateSpotUI(spots) {
-  // Bottom quick chips
-  const quickSet = new Set(QUICK_SPOT_IDS);
   const orderedQuick = QUICK_SPOT_IDS.map((id) => spots.find((s) => s.id === id)).filter(Boolean);
   for (const s of (orderedQuick.length ? orderedQuick : spots.slice(0, 10))) {
     const b = document.createElement('button');
@@ -1147,7 +1399,6 @@ function populateSpotUI(spots) {
     b.addEventListener('click', () => warpToSpot(s));
     spotBar.appendChild(b);
   }
-  // Categorized All-20-Spots Modal Sheet
   const groups = new Map();
   for (const s of spots) {
     const area = s.area || '万博会場';
@@ -1164,12 +1415,22 @@ function populateSpotUI(spots) {
     const grid = document.createElement('div');
     grid.className = 'sheet-grid';
     for (const s of items) {
-      const b = document.createElement('button');
-      b.className = 'chip';
-      b.dataset.spot = s.id;
-      b.textContent = s.label;
-      b.addEventListener('click', () => warpToSpot(s));
-      grid.appendChild(b);
+      const pair = document.createElement('div');
+      pair.className = 'spot-pair';
+      const bWarp = document.createElement('button');
+      bWarp.dataset.spot = s.id;
+      bWarp.textContent = s.label;
+      bWarp.addEventListener('click', () => warpToSpot(s));
+      pair.appendChild(bWarp);
+      if (!s.fly) {
+        const bWalk = document.createElement('button');
+        bWalk.className = 'go-walk';
+        bWalk.title = `${s.label} まで歩いて自動案内`;
+        bWalk.textContent = '🧭 歩く';
+        bWalk.addEventListener('click', () => startAutoGuide([s.enu[0], s.enu[1]], s.label, [s.look[0], s.look[1]], 'ground'));
+        pair.appendChild(bWalk);
+      }
+      grid.appendChild(pair);
     }
     sec.append(lbl, grid);
     sheetBody.appendChild(sec);
@@ -1186,26 +1447,64 @@ async function decompressBin(url) {
 
 async function init() {
   try {
-    setProgress(0.12, '全会場24ゾーン設計図（zones.json）を読み込んでいます…');
-    manifest = await fetch('./zones.json?v=hq-whole-1', {cache: 'no-cache'}).then((r) => r.json());
+    setProgress(0.10, '全会場24ゾーン設計図と地図データを読み込んでいます…');
+    const [zJson, vMeta] = await Promise.all([
+      fetch('./zones.json?v=hq-whole-2', {cache: 'no-cache'}).then((r) => r.json()),
+      fetch('./venue-meta.json?v=hq-whole-2', {cache: 'no-cache'}).then((r) => r.json()),
+    ]);
+    manifest = zJson;
+    venueMeta = vMeta;
     giScale = manifest.giScale || 1.6;
     if (manifest.sunThree) blenderDaySun.set(...manifest.sunThree).normalize();
+
+    // Update Planar Reflection Water with exact Blender shoreline polygons!
+    if (venueMeta.landscape?.sea && venueMeta.landscape?.plaza) {
+      hqWater.buildPolygons(venueMeta.landscape.sea, venueMeta.landscape.plaza);
+    }
 
     for (const z of manifest.zones) {
       zoneRecords.set(z.id, {meta: z, status: 'unloaded', group: null, mats: [], aoTex: null, giTex: null, lastUsed: 0});
     }
-
     populateSpotUI(manifest.spots);
 
-    setProgress(0.32, '万博全会場の遠景LODと精密歩行マップを読み込んでいます…');
-    const [walkBuf, lodGlb] = await Promise.all([
+    setProgress(0.30, '遠景LOD・地上＆大屋根リング屋上（2km）歩行マップを読み込んでいます…');
+    const swFloors = venueMeta.skywalk.floors;
+    const [walkBuf, stairBuf, roofBuf, lodGlb] = await Promise.all([
       decompressBin(`./${manifest.walkGrid.file}`),
+      decompressBin(`./${swFloors.stairs.file}`),
+      decompressBin(`./${swFloors.roof.file}`),
       loadGLB(`./${manifest.distantLod.file}?v=${manifest.version}`, {anisotropy: 2}),
     ]);
 
-    walkNav = navigatorFor(new Int16Array(walkBuf), [[414, 60], [500, 95], [-66.5, -177.5], [-562, 218.5]], manifest.walkGrid);
+    const groundSamples = new Int16Array(walkBuf);
+    const stairSamples = new Int16Array(stairBuf);
+    const roofSamples = new Int16Array(roofBuf);
+    floors.ground = {
+      samples: groundSamples,
+      grid: manifest.walkGrid,
+      nav: navigatorFor(groundSamples, [[414, 60], [500, 95], [-66.5, -177.5], [-562, 218.5]], manifest.walkGrid),
+    };
+    floors.stairs = {
+      samples: stairSamples,
+      grid: swFloors.stairs,
+      nav: navigatorFor(stairSamples, [venueMeta.skywalk.stairApproach, venueMeta.skywalk.roofEntry], swFloors.stairs),
+    };
+    floors.roof = {
+      samples: roofSamples,
+      grid: swFloors.roof,
+      nav: navigatorFor(roofSamples, venueMeta.skywalk.lap, swFloors.roof),
+    };
+    links = floorLinks(floors, venueMeta.skywalk.portals);
 
-    // Index swappable zone LOD nodes & classify Distant LOD materials for whole-venue night glow
+    // Pre-render crisp walkability layer for minimap & interactive full map
+    walkLayer = buildWalkLayer(groundSamples, manifest.walkGrid, 4);
+
+    // Build non-overlapping 3D floating pavilion name labels (clicking a label guides you there!)
+    pavilionLabels = createPavilionLabels(labelLayer, venueMeta.sitePlaces || [], (item) => {
+      startAutoGuide(item.goal || [item.e, item.n], item.name, [item.e, item.n], 'ground');
+    });
+
+    // Index Distant LOD swappable zone nodes & selective night tags
     const seenLodMats = new Set();
     lodGlb.scene.traverse((obj) => {
       if (obj.isMesh) {
@@ -1259,6 +1558,7 @@ async function init() {
       await new Promise((r) => setTimeout(r, 120));
     }
 
+    renderMaps();
     setProgress(1.0, '準備完了！');
     setTimeout(() => ldEl.classList.add('hide'), 180);
 
@@ -1269,22 +1569,37 @@ async function init() {
         if (s) warpToSpot(s, true);
       },
       moveToENU(e, n, lookE, lookN, lookU = 5, flyH = null) {
+        stopAutoGuide(true);
         freeFly = flyH !== null;
-        const h = walkNav ? walkNav.height(e, n) : 0;
+        currentLevel = 'ground';
+        const h = floors.ground ? floors.ground.nav.height(e, n) : 0;
         const y = freeFly ? flyH : (isWalkable(h * 1000) ? h + 1.65 : 1.65);
         camera.position.set(e, y, -n);
         const dir = enuToThree(lookE, lookN, lookU).sub(camera.position).normalize();
         yaw = Math.atan2(-dir.x, -dir.z);
         pitch = Math.asin(Math.max(-0.98, Math.min(0.98, dir.y)));
         camera.rotation.set(pitch, yaw, 0, 'YXZ');
+        updateFloorUI();
         updateStreaming();
         updateDynamicNightLights();
+        forceReflectNext = true;
       },
+      enterRoof(pt, look) { enterRoofWalk(pt, look, true); },
+      startRoofLap() { startRoofLap(true); },
+      startGuide(spotId) {
+        const s = manifest.spots.find((x) => x.id === spotId);
+        return s ? startAutoGuide([s.enu[0], s.enu[1]], s.label, [s.look[0], s.look[1]], 'ground') : false;
+      },
+      stopGuide() { stopAutoGuide(true); },
+      openMap() { openMapModal(); },
+      closeMap() { closeMapModal(); },
+      setLabels(on) { pavilionLabels?.setEnabled(on); },
       setTime(id, instant = true) {
         atmCtrl.setPreset(id, instant);
         document.querySelectorAll('#top-bar button[data-time]').forEach((b) => b.classList.toggle('active', b.dataset.time === id));
         applyGlobalLighting();
         updateEnvironmentIBL(true);
+        forceReflectNext = true;
       },
       setTier(t) { setQualityTier(t, true); },
       setGI(on) {
@@ -1293,20 +1608,7 @@ async function init() {
         applyGlobalLighting();
       },
       triggerFireworks(sec = 16) { fireworks.triggerFinale(sec); },
-      burstFireworksNow() { fireworks.burstShowcaseNow(); },
-      getMaterialStats() {
-        const c = {light: 0, sign: 0, glass: 0, ring: 0, membrane: 0, mirror: 0, water: 0, total: 0};
-        for (const r of zoneRecords.values()) {
-          if (r.status !== 'loaded') continue;
-          for (const mr of r.mats) {
-            c.total++;
-            if (mr.emTier && c[mr.emTier] !== undefined) c[mr.emTier]++;
-            if (mr.isMirror) c.mirror++;
-            if (mr.isWater) c.water++;
-          }
-        }
-        return c;
-      },
+      burstFireworksNow() { fireworks.burstShowcaseNow(); forceReflectNext = true; },
       getStats() {
         const loaded = [], loading = [];
         for (const r of zoneRecords.values()) {
@@ -1316,6 +1618,10 @@ async function init() {
         return {
           ready: true,
           tier: activeProfileKey,
+          level: currentLevel,
+          freeFly,
+          autoWaypoints: autoWaypoints.length,
+          reflecting: hqWater.isReflecting(),
           giEnabled,
           fps: Math.round(smoothedFps),
           minFps: Math.round(minFpsWindow),
@@ -1341,7 +1647,7 @@ async function init() {
 let prevNow = performance.now();
 let smoothedFps = 60, minFpsWindow = 60;
 let lastDraws = 0, lastTris = 0;
-let frameCount = 0, fpsTimer = 0, uiTimer = 0, streamTimer = 0;
+let frameCount = 0, fpsTimer = 0, uiTimer = 0, streamTimer = 0, mapTimer = 0;
 let lowFpsStreak = 0;
 const _moveF = new T.Vector3();
 const _moveR = new T.Vector3();
@@ -1364,7 +1670,8 @@ function refreshPerfHUD() {
     pfFpsDetail.textContent = `${fpsVal} fps (min ${Math.round(minFpsWindow)})`;
     pfDraws.textContent = `${Math.round(lastTris / 1000)}k△ / ${lastDraws}`;
     pfMem.textContent = `${renderer.info.memory.geometries} / ${renderer.info.memory.textures}`;
-    pfPos.textContent = `E:${camera.position.x.toFixed(0)} N:${(-camera.position.z).toFixed(0)} H:${camera.position.y.toFixed(1)}`;
+    const fl = freeFly ? '飛行' : (currentLevel === 'roof' ? '屋上' : (currentLevel === 'stairs' ? '階段' : '地上'));
+    pfPos.textContent = `E:${camera.position.x.toFixed(0)} N:${(-camera.position.z).toFixed(0)} (${fl})`;
     pfZonesEl.innerHTML = tagsHtml;
   }
 }
@@ -1377,7 +1684,7 @@ function tick(now) {
   elapsedTime += dt;
   if (envCooldown > 0) envCooldown -= dt;
 
-  // FPS tracking
+  // FPS tracking + gentle automatic smartphone fallback
   const instFps = Math.min(144, 1 / rawDt);
   frameCount++;
   fpsTimer += rawDt;
@@ -1389,6 +1696,7 @@ function tick(now) {
     if (requestedTier === 'auto' && isTouch && smoothedFps < 18) {
       lowFpsStreak++;
       if (lowFpsStreak >= 4) {
+        hqWater.downgrade();
         postBloom.downgrade();
         lowFpsStreak = 0;
       }
@@ -1397,7 +1705,7 @@ function tick(now) {
     }
   }
 
-  // Whole-Venue Movement (E: -925..675, N: -375..760)
+  // Manual Movement Input
   let mx = stickVec.x, mz = stickVec.y, my = 0;
   if (moveKeys.has('KeyW') || moveKeys.has('ArrowUp')) mz -= 1;
   if (moveKeys.has('KeyS') || moveKeys.has('ArrowDown')) mz += 1;
@@ -1406,7 +1714,12 @@ function tick(now) {
   if (moveKeys.has('KeyE')) my += 1;
   if (moveKeys.has('KeyQ')) my -= 1;
 
-  if (mx !== 0 || mz !== 0 || my !== 0) {
+  const manualActive = (Math.abs(mx) > 0.04 || Math.abs(mz) > 0.04 || my !== 0);
+  if (manualActive && autoWaypoints.length) {
+    stopAutoGuide(true);
+  }
+
+  if (manualActive) {
     const shiftBoost = (moveKeys.has('ShiftLeft') || moveKeys.has('ShiftRight')) ? 2.2 : 1.0;
     const spd = SPEEDS[speedIdx].speed * shiftBoost;
     const len = Math.hypot(mx, mz);
@@ -1416,27 +1729,43 @@ function tick(now) {
     const dx = (_moveF.x * -mz + _moveR.x * mx) * spd * dt;
     const dz = (_moveF.z * -mz + _moveR.z * mx) * spd * dt;
 
-    if (freeFly || my !== 0 || !walkNav) {
+    if (freeFly || my !== 0 || !floors.ground) {
       camera.position.x = Math.max(-980, Math.min(740, camera.position.x + dx));
       camera.position.z = Math.max(-820, Math.min(430, camera.position.z + dz));
       if (my !== 0) {
         freeFly = true;
         camera.position.y = Math.max(1.2, Math.min(240, camera.position.y + my * spd * 0.9 * dt));
+        updateFloorUI();
       }
-    } else {
+    } else if (links) {
       const curE = camera.position.x, curN = -camera.position.z;
-      const nextE = curE + dx, nextN = curN - dz;
-      let targetE = curE, targetN = curN;
-      if (walkNav.clear([curE, curN], [nextE, nextN])) {
-        targetE = nextE; targetN = nextN;
-      } else if (walkNav.clear([curE, curN], [nextE, curN])) {
-        targetE = nextE;
-      } else if (walkNav.clear([curE, curN], [curE, nextN])) {
-        targetN = nextN;
+      const nextE = Math.max(-925, Math.min(675, curE + dx));
+      const nextN = Math.max(-375, Math.min(760, curN - dz));
+      let targetE = curE, targetN = curN, nextLevel = null;
+
+      const tryFull = links.move(currentLevel, [curE, curN], [nextE, nextN]);
+      if (tryFull !== null) {
+        targetE = nextE; targetN = nextN; nextLevel = tryFull;
+      } else {
+        const tryE = links.move(currentLevel, [curE, curN], [nextE, curN]);
+        if (tryE !== null) {
+          targetE = nextE; nextLevel = tryE;
+        } else {
+          const tryN = links.move(currentLevel, [curE, curN], [curE, nextN]);
+          if (tryN !== null) {
+            targetN = nextN; nextLevel = tryN;
+          }
+        }
       }
-      targetE = Math.max(-925, Math.min(675, targetE));
-      targetN = Math.max(-375, Math.min(760, targetN));
-      const floorH = walkNav.height(targetE, targetN);
+      if (nextLevel && nextLevel !== currentLevel) {
+        currentLevel = nextLevel;
+        updateFloorUI();
+        const flMsg = currentLevel === 'roof' ? '🌉 大屋根リング屋上スカイウォークへ上がりました！'
+          : (currentLevel === 'stairs' ? '🪜 東階段エリアを通過中' : '🌿 地上エリアへ降りました');
+        showToast(flMsg);
+      }
+      const nav = floors[currentLevel]?.nav || floors.ground.nav;
+      const floorH = nav.height(targetE, targetN);
       camera.position.x = targetE;
       camera.position.z = -targetN;
       if (isWalkable(floorH * 1000)) {
@@ -1444,9 +1773,59 @@ function tick(now) {
         camera.position.y += (wantY - camera.position.y) * Math.min(1, dt * 12);
       }
     }
+  } else if (autoWaypoints.length && !freeFly && floors[currentLevel]) {
+    // Collision-free Automatic Guided Walking (Ground A* or 2km Grand Ring Skywalk Lap)
+    const curE = camera.position.x, curN = -camera.position.z;
+    const spd = SPEEDS[speedIdx].speed;
+    let step = spd * dt;
+    let pe = curE, pn = curN;
+
+    while (step > 0 && autoWaypoints.length) {
+      const wp = autoWaypoints[0];
+      const d = distance([pe, pn], wp);
+      if (d <= step + 0.15) {
+        pe = wp[0]; pn = wp[1];
+        step -= d;
+        autoWaypoints.shift();
+      } else {
+        const ratio = step / d;
+        pe += (wp[0] - pe) * ratio;
+        pn += (wp[1] - pn) * ratio;
+        step = 0;
+      }
+    }
+    const nav = floors[currentLevel].nav;
+    const floorH = nav.height(pe, pn);
+    camera.position.x = pe;
+    camera.position.z = -pn;
+    if (isWalkable(floorH * 1000)) {
+      const wantY = floorH + 1.65;
+      camera.position.y += (wantY - camera.position.y) * Math.min(1, dt * 10);
+    }
+
+    // Gently steer camera toward walking direction unless user is freely looking around
+    if (now > holdLookUntil) {
+      const aimPt = autoWaypoints[0] || autoGoalFacing;
+      if (aimPt) {
+        // ENU heading (clockwise from North) -> Three.js yaw = -heading
+        const targetYaw = -heading([pe, pn], aimPt);
+        const diff = turn(yaw, targetYaw);
+        yaw += diff * Math.min(1, dt * 3.6);
+        pitch += (0.0 - pitch) * Math.min(1, dt * 2.2);
+        camera.rotation.set(pitch, yaw, 0, 'YXZ');
+      }
+    }
+
+    if (!autoWaypoints.length) {
+      const doneMsg = autoIsLap ? '🎉 大屋根リング屋上（2km）1周を達成しました！' : `🎉 ${autoGoalLabel} に到着しました！`;
+      stopAutoGuide(true);
+      showToast(doneMsg);
+    } else {
+      refreshGuideBanner();
+    }
   }
 
-  // Periodic streaming + dynamic night light anchor reallocation
+  // Periodic streaming, dynamic night lights & minimap redraw
   streamTimer += rawDt;
   if (streamTimer >= 0.25) {
     streamTimer = 0;
@@ -1457,6 +1836,11 @@ function tick(now) {
     lightPoolTimer = 0;
     updateDynamicNightLights();
   }
+  mapTimer += rawDt;
+  if (mapTimer >= 0.14) {
+    mapTimer = 0;
+    renderMaps();
+  }
 
   // Smooth 6-second atmosphere transition
   if (atmCtrl.update(dt)) {
@@ -1464,15 +1848,10 @@ function tick(now) {
     updateEnvironmentIBL(false);
   }
 
-  // Animate Connected Sea ripples, Water Plaza Fountain Show, Osaka Bay Fireworks & Spatial Sound
-  if (waterNormalTex) {
-    waterNormalTex.offset.x = (elapsedTime * 0.014) % 1;
-    waterNormalTex.offset.y = (elapsedTime * 0.010) % 1;
-  }
+  // Animate Water Plaza Fountain Show, Osaka Bay Fireworks & Spatial Sound
   fountainShow.update(elapsedTime, atm);
   fireworks.update(dt, atm.showMix);
 
-  // Drive Water Plaza dynamic firework / fountain sky-flash light (topFlash.color is Vector3 {x,y,z}!)
   const topFlash = fireworks.flashes[0];
   if (topFlash && topFlash.intensity > 0.02) {
     showFlashLight.position.copy(topFlash.pos);
@@ -1490,11 +1869,26 @@ function tick(now) {
     showFlashLight.intensity = 0;
   }
 
-  soundscape.update(elapsedTime, camera.position, yaw, camera.position.y > 9 ? 'roof' : 'ground', atm, fountainShow.state);
+  soundscape.update(elapsedTime, camera.position, yaw, currentLevel === 'roof' || camera.position.y > 9 ? 'roof' : 'ground', atm, fountainShow.state);
 
   updateFollowingShadow();
-  sky.position.copy(camera.position);
   const useBloom = profile.useBloom && postBloom.enabled;
+
+  // 1. Planar Mirror Reflection Pass (Water Plaza & Connected Sea)
+  hqWater.updateUniforms(elapsedTime, atm, useBloom);
+  hqWater.renderReflection({
+    camera,
+    sky,
+    atm,
+    elapsed: elapsedTime,
+    fireworksFlashes: fireworks.flashes,
+    level: currentLevel,
+    force: forceReflectNext,
+  });
+  forceReflectNext = false;
+
+  // 2. Main High-Quality Scene Render + AgX Bloom Composite
+  sky.position.copy(camera.position);
   sky.applyAtmosphere(atm, elapsedTime, fireworks.flashes, useBloom);
   renderer.info.reset();
   if (useBloom) {
@@ -1506,6 +1900,9 @@ function tick(now) {
     lastDraws = renderer.info.render.calls;
     lastTris = renderer.info.render.triangles;
   }
+
+  // 3. Update 3D-Projected Floating Pavilion Name Labels
+  if (pavilionLabels) pavilionLabels.update(camera, currentLevel);
 
   uiTimer += rawDt;
   if (uiTimer >= 0.4) {
