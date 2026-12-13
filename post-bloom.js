@@ -64,7 +64,9 @@ export function createPostBloom(renderer, touch) {
       uniform float uThreshold,uKnee;
       varying vec2 vUv;
       vec3 sampleClamped(vec2 uv){
-        return min(texture2D(tInput,uv).rgb,vec3(18.0));
+        vec3 s=texture2D(tInput,uv).rgb;
+        s=vec3(s.r>=0.0?s.r:0.0, s.g>=0.0?s.g:0.0, s.b>=0.0?s.b:0.0);
+        return min(s,vec3(18.0));
       }
       void main(){
         // 4-tap box filter during downsample reduces firefly shimmer on mobile
@@ -197,6 +199,8 @@ export function createPostBloom(renderer, touch) {
       void main(){
         vec3 sceneCol=texture2D(tScene,vUv).rgb;
         vec3 bloomCol=texture2D(tBloom,vUv).rgb;
+        sceneCol=vec3(sceneCol.r>=0.0?sceneCol.r:0.0, sceneCol.g>=0.0?sceneCol.g:0.0, sceneCol.b>=0.0?sceneCol.b:0.0);
+        bloomCol=vec3(bloomCol.r>=0.0?bloomCol.r:0.0, bloomCol.g>=0.0?bloomCol.g:0.0, bloomCol.b>=0.0?bloomCol.b:0.0);
         vec3 hdr=(sceneCol+bloomCol*uBloomStrength)*uExposure;
         vec3 mapped=agx(hdr);
         // Gentle vibrancy preservation on saturated fireworks & sunset

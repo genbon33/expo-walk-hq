@@ -1,5 +1,5 @@
 {
-  "version": "hq-poc-1",
+  "version": "hq-whole-1",
   "giScale": 1.6,
   "sunThree": [
     0.31598,
@@ -16,127 +16,640 @@
   },
   "distantLod": {
     "file": "distant-lod.glb.bin",
-    "bytes": 4593519,
-    "tris": 311782
+    "bytes": 8528919,
+    "tris": 548854
   },
   "zones": [
     {
-      "id": "east_gate",
-      "name": "東ゲート＆マーケット",
+      "id": "e_gate_north",
+      "name": "東ゲート＆駅側広場",
       "center": [
-        515.0,
-        95.0
+        560.0,
+        220.0
       ],
-      "radius": 85.0,
-      "glb": "zone-east_gate.glb.bin",
-      "ao": "zone-east_gate-ao.webp",
-      "gi": "zone-east_gate-gi.webp",
-      "tris": 265810,
-      "glbBytes": 7348654,
-      "aoBytes": 324284,
-      "giBytes": 244396
+      "radius": 250.6,
+      "bounds": {
+        "e": [
+          440,
+          680
+        ],
+        "n": [
+          0,
+          440
+        ]
+      },
+      "glb": "wzone-e_gate_north.glb.bin",
+      "ao": "wzone-e_gate_north-ao.webp",
+      "gi": "wzone-e_gate_north-gi.webp",
+      "tris": 248777,
+      "glbBytes": 9229381,
+      "aoBytes": 653858,
+      "giBytes": 498720
     },
     {
-      "id": "sumitomo",
-      "name": "住友館＆前広場",
+      "id": "e_gate_south",
+      "name": "ノモの国・マルシェ東",
       "center": [
-        416.0,
-        48.0
+        560.0,
+        -190.0
       ],
-      "radius": 60.0,
-      "glb": "zone-sumitomo.glb.bin",
-      "ao": "zone-sumitomo-ao.webp",
-      "gi": "zone-sumitomo-gi.webp",
-      "tris": 326684,
-      "glbBytes": 7564606,
-      "aoBytes": 298364,
-      "giBytes": 220654
+      "radius": 224.7,
+      "bounds": {
+        "e": [
+          440,
+          680
+        ],
+        "n": [
+          -380,
+          0
+        ]
+      },
+      "glb": "wzone-e_gate_south.glb.bin",
+      "ao": "wzone-e_gate_south-ao.webp",
+      "gi": "wzone-e_gate_south-gi.webp",
+      "tris": 196130,
+      "glbBytes": 7794713,
+      "aoBytes": 838696,
+      "giBytes": 643382
     },
     {
-      "id": "popup_promenade",
-      "name": "ポップアップ東外＆大通り",
+      "id": "e_sumitomo",
+      "name": "住友館・NTT・電力館",
       "center": [
-        398.0,
-        105.0
+        385.0,
+        140.0
       ],
-      "radius": 72.0,
-      "glb": "zone-popup_promenade.glb.bin",
-      "ao": "zone-popup_promenade-ao.webp",
-      "gi": "zone-popup_promenade-gi.webp",
-      "tris": 159840,
-      "glbBytes": 5414033,
-      "aoBytes": 349058,
-      "giBytes": 316952
+      "radius": 150.4,
+      "bounds": {
+        "e": [
+          330,
+          440
+        ],
+        "n": [
+          0,
+          280
+        ]
+      },
+      "glb": "wzone-e_sumitomo.glb.bin",
+      "ao": "wzone-e_sumitomo-ao.webp",
+      "gi": "wzone-e_sumitomo-gi.webp",
+      "tris": 230070,
+      "glbBytes": 11978470,
+      "aoBytes": 746886,
+      "giBytes": 566044
     },
     {
-      "id": "power_women",
-      "name": "電力館・ウーマンズ・マルシェ",
+      "id": "e_ring_health",
+      "name": "大屋根リング東・ヘルスケア",
       "center": [
-        382.0,
-        4.0
+        275.0,
+        140.0
       ],
-      "radius": 72.0,
-      "glb": "zone-power_women.glb.bin",
-      "ao": "zone-power_women-ao.webp",
-      "gi": "zone-power_women-gi.webp",
-      "tris": 312760,
-      "glbBytes": 8767186,
-      "aoBytes": 728572,
-      "giBytes": 570486
+      "radius": 150.4,
+      "bounds": {
+        "e": [
+          220,
+          330
+        ],
+        "n": [
+          0,
+          280
+        ]
+      },
+      "glb": "wzone-e_ring_health.glb.bin",
+      "ao": "wzone-e_ring_health-ao.webp",
+      "gi": "wzone-e_ring_health-gi.webp",
+      "tris": 250261,
+      "glbBytes": 8976694,
+      "aoBytes": 890798,
+      "giBytes": 644630
     },
     {
-      "id": "ntt_plaza",
-      "name": "NTT館＆団体休憩所 東",
+      "id": "e_japan_uae",
+      "name": "日本館・ウーマンズ・UAE",
       "center": [
-        425.0,
-        178.0
+        330.0,
+        -110.0
       ],
-      "radius": 78.0,
-      "glb": "zone-ntt_plaza.glb.bin",
-      "ao": "zone-ntt_plaza-ao.webp",
-      "gi": "zone-ntt_plaza-gi.webp",
-      "tris": 358797,
-      "glbBytes": 16694910,
-      "aoBytes": 910514,
-      "giBytes": 637916
+      "radius": 155.6,
+      "bounds": {
+        "e": [
+          220,
+          440
+        ],
+        "n": [
+          -220,
+          0
+        ]
+      },
+      "glb": "wzone-e_japan_uae.glb.bin",
+      "ao": "wzone-e_japan_uae-ao.webp",
+      "gi": "wzone-e_japan_uae-gi.webp",
+      "tris": 214920,
+      "glbBytes": 9378008,
+      "aoBytes": 840596,
+      "giBytes": 510736
     },
     {
-      "id": "japan_mitsubishi",
-      "name": "日本館・三菱未来館・ノモの国",
+      "id": "e_raygarden",
+      "name": "レイガーデン・迎賓館",
       "center": [
-        472.0,
-        -32.0
+        330.0,
+        -300.0
       ],
-      "radius": 92.0,
-      "glb": "zone-japan_mitsubishi.glb.bin",
-      "ao": "zone-japan_mitsubishi-ao.webp",
-      "gi": "zone-japan_mitsubishi-gi.webp",
-      "tris": 272469,
-      "glbBytes": 11060857,
-      "aoBytes": 750600,
-      "giBytes": 459812
+      "radius": 136.0,
+      "bounds": {
+        "e": [
+          220,
+          440
+        ],
+        "n": [
+          -380,
+          -220
+        ]
+      },
+      "glb": "wzone-e_raygarden.glb.bin",
+      "ao": "wzone-e_raygarden-ao.webp",
+      "gi": "wzone-e_raygarden-gi.webp",
+      "tris": 173265,
+      "glbBytes": 5131674,
+      "aoBytes": 786618,
+      "giBytes": 578786
     },
     {
-      "id": "grand_ring_east",
-      "name": "大屋根リング東側＆光の広場",
+      "id": "c_north_east",
+      "name": "リング北東・モナコ・北舞台",
       "center": [
-        296.0,
-        45.0
+        110.0,
+        330.0
       ],
-      "radius": 95.0,
-      "glb": "zone-grand_ring_east.glb.bin",
-      "ao": "zone-grand_ring_east-ao.webp",
-      "gi": "zone-grand_ring_east-gi.webp",
-      "tris": 364774,
-      "glbBytes": 11486067,
-      "aoBytes": 453222,
-      "giBytes": 305574
+      "radius": 155.6,
+      "bounds": {
+        "e": [
+          0,
+          220
+        ],
+        "n": [
+          220,
+          440
+        ]
+      },
+      "glb": "wzone-c_north_east.glb.bin",
+      "ao": "wzone-c_north_east-ao.webp",
+      "gi": "wzone-c_north_east-gi.webp",
+      "tris": 288544,
+      "glbBytes": 10581094,
+      "aoBytes": 747808,
+      "giBytes": 528468
+    },
+    {
+      "id": "c_forest_east",
+      "name": "フランス・アメリカ・マレーシア",
+      "center": [
+        165.0,
+        110.0
+      ],
+      "radius": 123.0,
+      "bounds": {
+        "e": [
+          110,
+          220
+        ],
+        "n": [
+          0,
+          220
+        ]
+      },
+      "glb": "wzone-c_forest_east.glb.bin",
+      "ao": "wzone-c_forest_east-ao.webp",
+      "gi": "wzone-c_forest_east-gi.webp",
+      "tris": 161061,
+      "glbBytes": 10280844,
+      "aoBytes": 839058,
+      "giBytes": 661274
+    },
+    {
+      "id": "c_forest_west",
+      "name": "静けさの森・ドイツ・韓国",
+      "center": [
+        55.0,
+        110.0
+      ],
+      "radius": 123.0,
+      "bounds": {
+        "e": [
+          0,
+          110
+        ],
+        "n": [
+          0,
+          220
+        ]
+      },
+      "glb": "wzone-c_forest_west.glb.bin",
+      "ao": "wzone-c_forest_west-ao.webp",
+      "gi": "wzone-c_forest_west-gi.webp",
+      "tris": 418729,
+      "glbBytes": 17478750,
+      "aoBytes": 1146980,
+      "giBytes": 946916
+    },
+    {
+      "id": "c_south_east",
+      "name": "中国・クウェート・スイス",
+      "center": [
+        165.0,
+        -110.0
+      ],
+      "radius": 123.0,
+      "bounds": {
+        "e": [
+          110,
+          220
+        ],
+        "n": [
+          -220,
+          0
+        ]
+      },
+      "glb": "wzone-c_south_east.glb.bin",
+      "ao": "wzone-c_south_east-ao.webp",
+      "gi": "wzone-c_south_east-gi.webp",
+      "tris": 211866,
+      "glbBytes": 9468153,
+      "aoBytes": 827472,
+      "giBytes": 644644
+    },
+    {
+      "id": "c_null2_portugal",
+      "name": "null²・ポルトガル・北欧",
+      "center": [
+        55.0,
+        -110.0
+      ],
+      "radius": 123.0,
+      "bounds": {
+        "e": [
+          0,
+          110
+        ],
+        "n": [
+          -220,
+          0
+        ]
+      },
+      "glb": "wzone-c_null2_portugal.glb.bin",
+      "ao": "wzone-c_null2_portugal-ao.webp",
+      "gi": "wzone-c_null2_portugal-gi.webp",
+      "tris": 222345,
+      "glbBytes": 11481820,
+      "aoBytes": 820164,
+      "giBytes": 590248
+    },
+    {
+      "id": "c_water_east",
+      "name": "ウォータープラザ東・リング南東",
+      "center": [
+        110.0,
+        -300.0
+      ],
+      "radius": 136.0,
+      "bounds": {
+        "e": [
+          0,
+          220
+        ],
+        "n": [
+          -380,
+          -220
+        ]
+      },
+      "glb": "wzone-c_water_east.glb.bin",
+      "ao": "wzone-c_water_east-ao.webp",
+      "gi": "wzone-c_water_east-gi.webp",
+      "tris": 235558,
+      "glbBytes": 9439047,
+      "aoBytes": 655176,
+      "giBytes": 451298
+    },
+    {
+      "id": "c_north_west",
+      "name": "サウジ・タイ・豪州・リング北西",
+      "center": [
+        -110.0,
+        330.0
+      ],
+      "radius": 155.6,
+      "bounds": {
+        "e": [
+          -220,
+          0
+        ],
+        "n": [
+          220,
+          440
+        ]
+      },
+      "glb": "wzone-c_north_west.glb.bin",
+      "ao": "wzone-c_north_west-ao.webp",
+      "gi": "wzone-c_north_west-gi.webp",
+      "tris": 237991,
+      "glbBytes": 10084653,
+      "aoBytes": 951642,
+      "giBytes": 682234
+    },
+    {
+      "id": "c_west_mid",
+      "name": "いのちのあかし・ハンガリー",
+      "center": [
+        -110.0,
+        110.0
+      ],
+      "radius": 155.6,
+      "bounds": {
+        "e": [
+          -220,
+          0
+        ],
+        "n": [
+          0,
+          220
+        ]
+      },
+      "glb": "wzone-c_west_mid.glb.bin",
+      "ao": "wzone-c_west_mid-ao.webp",
+      "gi": "wzone-c_west_mid-gi.webp",
+      "tris": 206955,
+      "glbBytes": 12980723,
+      "aoBytes": 896426,
+      "giBytes": 609438
+    },
+    {
+      "id": "c_uk_poland",
+      "name": "英国・ポーランド・アースマート",
+      "center": [
+        -110.0,
+        -110.0
+      ],
+      "radius": 155.6,
+      "bounds": {
+        "e": [
+          -220,
+          0
+        ],
+        "n": [
+          -220,
+          0
+        ]
+      },
+      "glb": "wzone-c_uk_poland.glb.bin",
+      "ao": "wzone-c_uk_poland-ao.webp",
+      "gi": "wzone-c_uk_poland-gi.webp",
+      "tris": 1124524,
+      "glbBytes": 25058637,
+      "aoBytes": 1208788,
+      "giBytes": 783350
+    },
+    {
+      "id": "c_water_west",
+      "name": "ウォータープラザ西・大屋根南",
+      "center": [
+        -110.0,
+        -300.0
+      ],
+      "radius": 136.0,
+      "bounds": {
+        "e": [
+          -220,
+          0
+        ],
+        "n": [
+          -380,
+          -220
+        ]
+      },
+      "glb": "wzone-c_water_west.glb.bin",
+      "ao": "wzone-c_water_west-ao.webp",
+      "gi": "wzone-c_water_west-gi.webp",
+      "tris": 157030,
+      "glbBytes": 4132139,
+      "aoBytes": 545844,
+      "giBytes": 384082
+    },
+    {
+      "id": "w_north",
+      "name": "土の峡谷・BLUE OCEAN・北西",
+      "center": [
+        -330.0,
+        330.0
+      ],
+      "radius": 155.6,
+      "bounds": {
+        "e": [
+          -440,
+          -220
+        ],
+        "n": [
+          220,
+          440
+        ]
+      },
+      "glb": "wzone-w_north.glb.bin",
+      "ao": "wzone-w_north-ao.webp",
+      "gi": "wzone-w_north-gi.webp",
+      "tris": 240782,
+      "glbBytes": 10890933,
+      "aoBytes": 795442,
+      "giBytes": 521310
+    },
+    {
+      "id": "w_italy_sg",
+      "name": "イタリア・シンガポール・リング西",
+      "center": [
+        -330.0,
+        110.0
+      ],
+      "radius": 155.6,
+      "bounds": {
+        "e": [
+          -440,
+          -220
+        ],
+        "n": [
+          0,
+          220
+        ]
+      },
+      "glb": "wzone-w_italy_sg.glb.bin",
+      "ao": "wzone-w_italy_sg-ao.webp",
+      "gi": "wzone-w_italy_sg-gi.webp",
+      "tris": 228463,
+      "glbBytes": 11102589,
+      "aoBytes": 822902,
+      "giBytes": 571370
+    },
+    {
+      "id": "w_netherlands",
+      "name": "オランダ・ブルガリア・WASSE",
+      "center": [
+        -330.0,
+        -190.0
+      ],
+      "radius": 219.5,
+      "bounds": {
+        "e": [
+          -440,
+          -220
+        ],
+        "n": [
+          -380,
+          0
+        ]
+      },
+      "glb": "wzone-w_netherlands.glb.bin",
+      "ao": "wzone-w_netherlands-ao.webp",
+      "gi": "wzone-w_netherlands-gi.webp",
+      "tris": 235057,
+      "glbBytes": 9577888,
+      "aoBytes": 608090,
+      "giBytes": 423464
+    },
+    {
+      "id": "w_gate",
+      "name": "西ゲート・夏の広場・マーケット",
+      "center": [
+        -550.0,
+        160.0
+      ],
+      "radius": 300.8,
+      "bounds": {
+        "e": [
+          -660,
+          -440
+        ],
+        "n": [
+          -120,
+          440
+        ]
+      },
+      "glb": "wzone-w_gate.glb.bin",
+      "ao": "wzone-w_gate-ao.webp",
+      "gi": "wzone-w_gate-gi.webp",
+      "tris": 254777,
+      "glbBytes": 8717774,
+      "aoBytes": 682188,
+      "giBytes": 482392
+    },
+    {
+      "id": "w_kaze_flv",
+      "name": "風の広場・FLV・ギャラリーWEST",
+      "center": [
+        -550.0,
+        600.0
+      ],
+      "radius": 194.2,
+      "bounds": {
+        "e": [
+          -660,
+          -440
+        ],
+        "n": [
+          440,
+          760
+        ]
+      },
+      "glb": "wzone-w_kaze_flv.glb.bin",
+      "ao": "wzone-w_kaze_flv-ao.webp",
+      "gi": "wzone-w_kaze_flv-gi.webp",
+      "tris": 214554,
+      "glbBytes": 9854595,
+      "aoBytes": 829086,
+      "giBytes": 596868
+    },
+    {
+      "id": "w_future_south",
+      "name": "未来の都市・太陽のつぼみ",
+      "center": [
+        -790.0,
+        220.0
+      ],
+      "radius": 255.5,
+      "bounds": {
+        "e": [
+          -920,
+          -660
+        ],
+        "n": [
+          0,
+          440
+        ]
+      },
+      "glb": "wzone-w_future_south.glb.bin",
+      "ao": "wzone-w_future_south-ao.webp",
+      "gi": "wzone-w_future_south-gi.webp",
+      "tris": 261401,
+      "glbBytes": 8590657,
+      "aoBytes": 733378,
+      "giBytes": 422442
+    },
+    {
+      "id": "w_matsuri_north",
+      "name": "Matsuri・団体休憩所西",
+      "center": [
+        -790.0,
+        600.0
+      ],
+      "radius": 206.2,
+      "bounds": {
+        "e": [
+          -920,
+          -660
+        ],
+        "n": [
+          440,
+          760
+        ]
+      },
+      "glb": "wzone-w_matsuri_north.glb.bin",
+      "ao": "wzone-w_matsuri_north-ao.webp",
+      "gi": "wzone-w_matsuri_north-gi.webp",
+      "tris": 230049,
+      "glbBytes": 8610783,
+      "aoBytes": 665194,
+      "giBytes": 488100
+    },
+    {
+      "id": "n_terminal",
+      "name": "第1・第2交通ターミナル北",
+      "center": [
+        -110.0,
+        600.0
+      ],
+      "radius": 366.7,
+      "bounds": {
+        "e": [
+          -440,
+          220
+        ],
+        "n": [
+          440,
+          760
+        ]
+      },
+      "glb": "wzone-n_terminal.glb.bin",
+      "ao": "wzone-n_terminal-ao.webp",
+      "gi": "wzone-n_terminal-gi.webp",
+      "tris": 210855,
+      "glbBytes": 4122360,
+      "aoBytes": 484084,
+      "giBytes": 304170
     }
   ],
   "spots": [
     {
       "id": "sumitomo_front",
-      "label": "住友館 正面広場",
+      "label": "住友館",
+      "area": "東エリア",
       "enu": [
         416.5,
         91.5,
@@ -149,22 +662,9 @@
       ]
     },
     {
-      "id": "sumitomo_ent",
-      "label": "住友館 エントランス",
-      "enu": [
-        435.5,
-        63.5,
-        1.55
-      ],
-      "look": [
-        422.0,
-        53.0,
-        2.8
-      ]
-    },
-    {
       "id": "east_gate",
       "label": "東ゲート広場",
+      "area": "東エリア",
       "enu": [
         496.0,
         108.0,
@@ -177,22 +677,39 @@
       ]
     },
     {
-      "id": "promenade",
-      "label": "東通り・ポップアップ前",
+      "id": "japan_pavilion",
+      "label": "日本館・三菱・ノモの国",
+      "area": "東エリア",
       "enu": [
-        376.0,
-        96.0,
+        448.0,
+        -25.0,
         1.65
       ],
       "look": [
-        305.0,
-        52.0,
-        7.5
+        390.0,
+        -86.0,
+        7.0
       ]
     },
     {
-      "id": "grand_ring",
-      "label": "大屋根リング東・木組み下",
+      "id": "healthcare",
+      "label": "大阪ヘルスケア・NTT",
+      "area": "東エリア",
+      "enu": [
+        371.0,
+        202.5,
+        1.65
+      ],
+      "look": [
+        353.3,
+        209.7,
+        9.0
+      ]
+    },
+    {
+      "id": "grand_ring_east",
+      "label": "大屋根リング東",
+      "area": "大屋根リング＆絶景",
       "enu": [
         308.0,
         52.0,
@@ -201,51 +718,250 @@
       "look": [
         286.0,
         12.0,
-        7.5
-      ]
-    },
-    {
-      "id": "japan_pavilion",
-      "label": "日本館・三菱・ノモ広場",
-      "enu": [
-        444.0,
-        -24.0,
-        1.65
-      ],
-      "look": [
-        406.0,
-        -88.0,
-        6.5
-      ]
-    },
-    {
-      "id": "power_ntt",
-      "label": "電力館・NTT館通り",
-      "enu": [
-        388.0,
-        134.0,
-        1.65
-      ],
-      "look": [
-        410.0,
-        175.0,
         8.0
       ]
     },
     {
-      "id": "aerial_east",
-      "label": "東エリア 鳥瞰",
+      "id": "water_ring_view",
+      "label": "大屋根リング屋上南",
+      "area": "大屋根リング＆絶景",
       "enu": [
-        486.0,
-        165.0,
-        56.0
+        -62.0,
+        -301.9,
+        14.8
       ],
       "look": [
-        385.0,
-        55.0,
-        4.0
+        -74.0,
+        -210.0,
+        11.0
       ],
       "fly": true
+    },
+    {
+      "id": "aerial_whole",
+      "label": "万博全体 鳥瞰",
+      "area": "大屋根リング＆絶景",
+      "enu": [
+        330.0,
+        -340.0,
+        168.0
+      ],
+      "look": [
+        -50.0,
+        55.0,
+        8.0
+      ],
+      "fly": true
+    },
+    {
+      "id": "france_usa",
+      "label": "フランス・アメリカ館",
+      "area": "リング内・海外館",
+      "enu": [
+        233.5,
+        24.0,
+        1.65
+      ],
+      "look": [
+        184.8,
+        8.0,
+        8.5
+      ]
+    },
+    {
+      "id": "malaysia",
+      "label": "マレーシア・アイルランド",
+      "area": "リング内・海外館",
+      "enu": [
+        233.0,
+        97.0,
+        1.65
+      ],
+      "look": [
+        215.0,
+        128.1,
+        8.0
+      ]
+    },
+    {
+      "id": "china_kuwait",
+      "label": "中国・クウェート館",
+      "area": "リング内・海外館",
+      "enu": [
+        51.0,
+        -14.0,
+        1.65
+      ],
+      "look": [
+        76.0,
+        -32.0,
+        8.5
+      ]
+    },
+    {
+      "id": "germany_korea",
+      "label": "ドイツ・韓国館",
+      "area": "リング内・海外館",
+      "enu": [
+        150.0,
+        208.0,
+        1.65
+      ],
+      "look": [
+        161.0,
+        209.1,
+        8.0
+      ]
+    },
+    {
+      "id": "saudi_aus",
+      "label": "サウジ・豪州・スペイン",
+      "area": "リング内・海外館",
+      "enu": [
+        -61.0,
+        246.5,
+        1.65
+      ],
+      "look": [
+        -70.6,
+        235.3,
+        8.0
+      ]
+    },
+    {
+      "id": "uk_poland",
+      "label": "英国・ポーランド館",
+      "area": "リング内・海外館",
+      "enu": [
+        -169.0,
+        -87.5,
+        1.65
+      ],
+      "look": [
+        -173.4,
+        -102.6,
+        7.5
+      ]
+    },
+    {
+      "id": "italy_sg",
+      "label": "イタリア・シンガポール",
+      "area": "リング内・海外館",
+      "enu": [
+        -255.0,
+        22.0,
+        1.65
+      ],
+      "look": [
+        -245.0,
+        56.0,
+        9.5
+      ]
+    },
+    {
+      "id": "netherlands",
+      "label": "オランダ・リング西",
+      "area": "リング内・海外館",
+      "enu": [
+        -273.0,
+        -47.0,
+        1.65
+      ],
+      "look": [
+        -277.8,
+        -35.0,
+        7.5
+      ]
+    },
+    {
+      "id": "forest_center",
+      "label": "静けさの森",
+      "area": "中央・南・海辺",
+      "enu": [
+        37.5,
+        115.5,
+        1.65
+      ],
+      "look": [
+        20.0,
+        92.0,
+        5.5
+      ]
+    },
+    {
+      "id": "null2",
+      "label": "null²（ヌルヌル）",
+      "area": "中央・南・海辺",
+      "enu": [
+        -52.0,
+        -138.0,
+        1.65
+      ],
+      "look": [
+        -16.0,
+        -147.5,
+        7.2
+      ]
+    },
+    {
+      "id": "water_plaza",
+      "label": "ウォータープラザ",
+      "area": "中央・南・海辺",
+      "enu": [
+        -66.5,
+        -184.0,
+        4.4
+      ],
+      "look": [
+        -84.0,
+        -262.0,
+        14.0
+      ]
+    },
+    {
+      "id": "west_gate",
+      "label": "西ゲート広場",
+      "area": "西エリア",
+      "enu": [
+        -562.0,
+        218.5,
+        1.65
+      ],
+      "look": [
+        -585.0,
+        275.0,
+        8.0
+      ]
+    },
+    {
+      "id": "future_city",
+      "label": "未来の都市・風の広場",
+      "area": "西エリア",
+      "enu": [
+        -688.5,
+        536.5,
+        1.65
+      ],
+      "look": [
+        -678.0,
+        595.0,
+        9.0
+      ]
+    },
+    {
+      "id": "matsuri",
+      "label": "Matsuri・太陽のつぼみ",
+      "area": "西エリア",
+      "enu": [
+        -757.0,
+        431.0,
+        1.65
+      ],
+      "look": [
+        -757.0,
+        418.2,
+        8.5
+      ]
     }
   ]
 }
