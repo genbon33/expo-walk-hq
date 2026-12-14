@@ -11,6 +11,8 @@ import {createSoundscape} from './soundscape.js';
 import {createHQWater} from './hq-water.js';
 import {buildWalkLayer, drawHQMap} from './hq-minimap.js';
 import {createPavilionLabels} from './hq-labels.js';
+import {createExpoCrowd} from './hq-crowd.js';
+import {createAtmosphereFX} from './hq-atmosphere-fx.js';
 
 const params = new URLSearchParams(location.search);
 if (params.get('clean') === '1') document.body.classList.add('clean');
@@ -47,6 +49,8 @@ const btnFly = document.getElementById('btn-fly');
 const btnRoofToggle = document.getElementById('btn-roof-toggle');
 const btnRoofLap = document.getElementById('btn-roof-lap');
 const btnGI = document.getElementById('btn-gi');
+const btnFX = document.getElementById('btn-fx');
+const btnCrowd = document.getElementById('btn-crowd');
 const btnBgm = document.getElementById('btn-bgm');
 const btnSound = document.getElementById('btn-sound');
 const btnLabels = document.getElementById('btn-labels');
@@ -159,8 +163,10 @@ const atmCtrl = createAtmosphere();
 const atm = atmCtrl.state;
 const sky = realisticSky(T, scene);
 
-// Real-time Planar Mirror Reflection Water (Water Plaza + Connected Sea)
+// Real-time Planar Mirror Reflection Water + Living Atmosphere FX (God-Rays, Night Halos, Seagulls, Sea-Breeze Motes)
 const hqWater = createHQWater(renderer, scene, isTouch);
+const atmFX = createAtmosphereFX(scene, isTouch);
+let expoCrowd = null;
 
 // Osaka Bay Fireworks & Water Plaza Fountain Show + Spatial Soundscape
 const fireworks = createFireworks(scene, isTouch);
@@ -1235,6 +1241,22 @@ btnLabels.addEventListener('click', () => {
   showToast(next ? 'パビリオン名ラベル ON' : 'パビリオン名ラベル OFF');
 });
 
+btnCrowd.addEventListener('click', () => {
+  if (!expoCrowd) return;
+  const next = !expoCrowd.isEnabled();
+  expoCrowd.setEnabled(next);
+  btnCrowd.classList.toggle('on', next);
+  showToast(next ? `来場者（全会場 ${expoCrowd.getTotalCount()}名）ON` : '来場者表示 OFF（無人の建築鑑賞モード）');
+});
+
+btnFX.addEventListener('click', () => {
+  const next = !atmFX.isEnabled();
+  atmFX.setEnabled(next);
+  btnFX.textContent = next ? '🌤 光・海鳥: ON' : '🌤 光・海鳥: OFF';
+  btnFX.classList.toggle('active', next);
+  showToast(next ? '夕日ゴッドレイ・街灯ハロー・海辺カモメ ON' : '光・空気感エフェクト OFF');
+});
+
 document.getElementById('top-bar').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-time]');
   if (!b) return;
@@ -1499,6 +1521,13 @@ async function init() {
     // Pre-render crisp walkability layer for minimap & interactive full map
     walkLayer = buildWalkLayer(groundSamples, manifest.walkGrid, 4);
 
+    // Spawn collision-free GPU-instanced strolling visitors across ground & Grand Ring 2km Skywalk!
+    expoCrowd = createExpoCrowd(scene, floors, isTouch);
+    if (params.get('crowd') === '0') {
+      expoCrowd.setEnabled(false);
+      btnCrowd.classList.remove('on');
+    }
+
     // Build non-overlapping 3D floating pavilion name labels (clicking a label guides you there!)
     pavilionLabels = createPavilionLabels(labelLayer, venueMeta.sitePlaces || [], (item) => {
       startAutoGuide(item.goal || [item.e, item.n], item.name, [item.e, item.n], 'ground');
@@ -1594,6 +1623,16 @@ async function init() {
       openMap() { openMapModal(); },
       closeMap() { closeMapModal(); },
       setLabels(on) { pavilionLabels?.setEnabled(on); },
+      setCrowd(on) {
+        if (!expoCrowd) return;
+        expoCrowd.setEnabled(on);
+        btnCrowd.classList.toggle('on', !!on);
+      },
+      setFX(on) {
+        atmFX.setEnabled(on);
+        btnFX.textContent = on ? '🌤 光・海鳥: ON' : '🌤 光・海鳥: OFF';
+        btnFX.classList.toggle('active', !!on);
+      },
       setTime(id, instant = true) {
         atmCtrl.setPreset(id, instant);
         document.querySelectorAll('#top-bar button[data-time]').forEach((b) => b.classList.toggle('active', b.dataset.time === id));
@@ -1622,6 +1661,10 @@ async function init() {
           freeFly,
           autoWaypoints: autoWaypoints.length,
           reflecting: hqWater.isReflecting(),
+          crowdVisible: expoCrowd ? expoCrowd.getVisibleCount() : 0,
+          crowdTotal: expoCrowd ? expoCrowd.getTotalCount() : 0,
+          crowdEnabled: expoCrowd ? expoCrowd.isEnabled() : false,
+          fxEnabled: atmFX.isEnabled(),
           giEnabled,
           fps: Math.round(smoothedFps),
           minFps: Math.round(minFpsWindow),
@@ -1848,9 +1891,11 @@ function tick(now) {
     updateEnvironmentIBL(false);
   }
 
-  // Animate Water Plaza Fountain Show, Osaka Bay Fireworks & Spatial Sound
+  // Animate Water Plaza Fountain Show, Osaka Bay Fireworks, Strolling Crowd, Living Atmosphere FX & Sound
   fountainShow.update(elapsedTime, atm);
   fireworks.update(dt, atm.showMix);
+  if (expoCrowd) expoCrowd.update(dt, camera.position, atm);
+  atmFX.update(elapsedTime, camera.position, atm, lastLampEase);
 
   const topFlash = fireworks.flashes[0];
   if (topFlash && topFlash.intensity > 0.02) {
