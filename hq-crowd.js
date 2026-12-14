@@ -36,11 +36,11 @@ const CROWD_HUBS = [
   {e: 10,   n: 308,  r: 36, w: 6,  level: 'roof',   look: [20, 100]},    // North Roof
 ];
 
-// Tasteful, realistic summer Expo clothing palette (muted cotton/linen/denim tones)
+// Tasteful, realistic summer Expo clothing palette (crisp cotton/linen/denim tones, zero skin-like shirts)
 const TOP_COLORS = [
-  0xf2f0ea, 0xe6dfd3, 0xd8e4ee, 0x2f435d, 0x45637d, 0x5c7a6b,
-  0xc89a78, 0xb85c4f, 0xd8b86a, 0x3b3f47, 0x7b8898, 0x8ea99a,
-  0xe4c7b4, 0x506c8e, 0x9c6e5a, 0xcfd6ce,
+  0xf2f4f8, 0xd8e4ee, 0x2f435d, 0x45637d, 0x5c7a6b,
+  0x2c66a4, 0xb85c4f, 0xd8b86a, 0x3b3f47, 0x7b8898, 0x4c8c74,
+  0x506c8e, 0x8c4a5a, 0xcfd6ce, 0x34749c, 0x6c7c54,
 ];
 const BOTTOM_COLORS = [
   0x2b3646, 0x3a4654, 0x4b4a46, 0x6b6358, 0x262930, 0x515e6d,
@@ -198,7 +198,7 @@ function makeShadowDiscTexture() {
 }
 
 export function createExpoCrowd(scene, floors, touch) {
-  const MAX_COUNT = touch ? 120 : 230;
+  const MAX_COUNT = touch ? 64 : 230;
   const rand = seededRand(20250413);
 
   const root = new T.Group();
@@ -334,7 +334,7 @@ export function createExpoCrowd(scene, floors, touch) {
   let enabled = true;
   const dummy = new T.Object3D();
   const hideMat = new T.Matrix4().makeScale(0, 0, 0);
-  const ACTIVE_DIST = touch ? 135 : 195;
+  const ACTIVE_DIST = touch ? 84 : 195;
   const ACTIVE_DIST_SQ = ACTIVE_DIST * ACTIVE_DIST;
   let visibleCount = 0;
 

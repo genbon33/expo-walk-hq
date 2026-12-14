@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js';
 import {createAtmosphere} from './atmosphere.js';
-import {realisticSky} from './sky-real.js';
+import {realisticSky} from './sky-real.js?v=4';
 import {createPostBloom} from './post-bloom.js';
 import {navigatorFor, isWalkable, distance, heading, turn} from './navigation.js';
 import {floorLinks} from './floor-links.js';
@@ -8,10 +8,10 @@ import {loadGLB, loadTextureWebP} from './glb-loader.js';
 import {createFireworks} from './fireworks.js';
 import {createFountainShow, FOUNTAIN_CENTER} from './fountain-show.js';
 import {createSoundscape} from './soundscape.js';
-import {createHQWater} from './hq-water.js';
+import {createHQWater} from './hq-water.js?v=4';
 import {buildWalkLayer, drawHQMap} from './hq-minimap.js';
 import {createPavilionLabels} from './hq-labels.js';
-import {createExpoCrowd} from './hq-crowd.js';
+import {createExpoCrowd} from './hq-crowd.js?v=4';
 import {createAtmosphereFX} from './hq-atmosphere-fx.js';
 
 const params = new URLSearchParams(location.search);
@@ -88,7 +88,10 @@ function setProgress(pct, msg) {
   if (msg) ldMsg.textContent = msg;
 }
 
-// Quality profiles: PC High (5 HQ zones + 4K shadow) vs Smartphone Auto-Light (3 zones + 2K shadow)
+// Quality profiles:
+// - PC High: 4K shadow, 5 HQ zones, HDR Post-Bloom + 4x MSAA, Real-Time Planar Water Reflection
+// - Mobile Comfort: Native 4x Hardware MSAA (zero jaggies!), crisp 2x Retina sharpness, skips 8-pass Bloom & double-scene mirror pass,
+//   2 HQ zones + 5x lighter Mobile Distant LOD + smart on-demand shadows -> sharp AND silky smooth on real phones!
 const PROFILES = {
   high: {
     label: 'PC最高',
@@ -100,36 +103,42 @@ const PROFILES = {
     shadowBias: -0.00038,
     shadowNormalBias: 0.032,
     maxDpr: 2.0,
+    maxPixels: 3200000,
     aniso: 8,
     useBloom: true,
+    usePlanarWater: true,
     physicalGlass: true,
   },
   mobile: {
-    label: 'スマホ軽量',
-    loadEdge: 64,
-    unloadEdge: 114,
-    maxZones: 3,
-    shadowRes: 2048,
-    shadowHalf: 38,
-    shadowBias: -0.00068,
-    shadowNormalBias: 0.048,
-    maxDpr: 1.3,
+    label: 'スマホ快適',
+    loadEdge: 44,
+    unloadEdge: 82,
+    maxZones: 2,
+    shadowRes: 1024,
+    shadowHalf: 28,
+    shadowBias: -0.00085,
+    shadowNormalBias: 0.052,
+    maxDpr: 2.0,
+    maxPixels: 1380000,
     aniso: 4,
-    useBloom: true,
+    useBloom: false,
+    usePlanarWater: false,
     physicalGlass: false,
   },
   ultra_light: {
     label: '超軽量',
-    loadEdge: 42,
-    unloadEdge: 88,
-    maxZones: 2,
-    shadowRes: 1024,
-    shadowHalf: 28,
-    shadowBias: -0.0011,
-    shadowNormalBias: 0.065,
-    maxDpr: 1.0,
+    loadEdge: 34,
+    unloadEdge: 68,
+    maxZones: 1,
+    shadowRes: 512,
+    shadowHalf: 22,
+    shadowBias: -0.0014,
+    shadowNormalBias: 0.070,
+    maxDpr: 1.5,
+    maxPixels: 820000,
     aniso: 2,
     useBloom: false,
+    usePlanarWater: false,
     physicalGlass: false,
   },
 };
@@ -139,18 +148,27 @@ let activeProfileKey = requestedTier === 'auto' ? (isTouch ? 'mobile' : 'high') 
 let profile = PROFILES[activeProfileKey];
 let giEnabled = params.get('gi') !== '0';
 
-// Renderer
+// Renderer: ALWAYS enable native hardware MSAA (antialias: true) so real smartphones have crisp edges with zero jaggies!
 const renderer = new T.WebGLRenderer({
   canvas,
-  antialias: !isTouch,
+  antialias: true,
   powerPreference: 'high-performance',
 });
 renderer.outputColorSpace = T.SRGBColorSpace;
 renderer.toneMapping = T.AgXToneMapping;
 renderer.toneMappingExposure = Math.pow(2, 0.24);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = T.PCFSoftShadowMap;
+renderer.shadowMap.type = isTouch ? T.PCFShadowMap : T.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
 renderer.info.autoReset = false;
+
+let shadowDirty = true;
+let lastShadowSnapX = 1e9, lastShadowSnapZ = 1e9;
+let shadowAtmSkip = 0;
+function markShadowDirty() {
+  shadowDirty = true;
+}
 
 const maxDeviceAniso = renderer.capabilities.getMaxAnisotropy();
 const postBloom = createPostBloom(renderer, isTouch);
@@ -327,15 +345,17 @@ function configureShadowsForProfile() {
 }
 
 function resize() {
-  const dpr = Math.min(devicePixelRatio || 1, profile.maxDpr);
   const w = Math.max(1, innerWidth);
   const h = Math.max(1, innerHeight);
+  const capDpr = Math.sqrt((profile.maxPixels || 2000000) / (w * h));
+  const dpr = Math.max(1.0, Math.min(devicePixelRatio || 1, profile.maxDpr, capDpr));
   renderer.setPixelRatio(dpr);
   renderer.setSize(w, h, false);
-  postBloom.resize(Math.round(w * dpr), Math.round(h * dpr));
-  hqWater.resize(w, h);
+  if (profile.useBloom) postBloom.resize(Math.round(w * dpr), Math.round(h * dpr));
+  if (profile.usePlanarWater) hqWater.resize(w, h);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  markShadowDirty();
 }
 addEventListener('resize', resize);
 
@@ -632,6 +652,7 @@ function applyGlobalLighting() {
   }
   renderer.toneMappingExposure = atm.exposure * (1.0 + 0.14 * nightFactor);
   forceReflectNext = true;
+  markShadowDirty();
 }
 
 const _fwd = new T.Vector3();
@@ -643,14 +664,26 @@ function updateFollowingShadow() {
     _shadowDir.normalize();
   }
   _fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw));
-  const lead = freeFly ? 0 : 18;
+  const lead = freeFly ? 0 : (isTouch ? 12 : 18);
   const cx = camera.position.x + _fwd.x * lead;
   const cz = camera.position.z + _fwd.z * lead;
-  const snap = Math.max(1.0, (profile.shadowHalf * 2) / 32);
+  const snap = Math.max(2.0, (profile.shadowHalf * 2) / 24);
   const sx = Math.round(cx / snap) * snap;
   const sz = Math.round(cz / snap) * snap;
-  shadowTarget.position.set(sx, currentLevel === 'roof' ? 14.0 : 2.5, sz);
-  dirLight.position.copy(shadowTarget.position).addScaledVector(_shadowDir, 120);
+  if (sx !== lastShadowSnapX || sz !== lastShadowSnapZ) {
+    lastShadowSnapX = sx;
+    lastShadowSnapZ = sz;
+    shadowTarget.position.set(sx, currentLevel === 'roof' ? 14.0 : 2.5, sz);
+    dirLight.position.copy(shadowTarget.position).addScaledVector(_shadowDir, 120);
+    shadowDirty = true;
+  } else if (shadowDirty) {
+    shadowTarget.position.set(sx, currentLevel === 'roof' ? 14.0 : 2.5, sz);
+    dirLight.position.copy(shadowTarget.position).addScaledVector(_shadowDir, 120);
+  }
+  if (shadowDirty) {
+    renderer.shadowMap.needsUpdate = true;
+    shadowDirty = false;
+  }
 }
 
 // --- Open-World 24-Zone Loader & Strict VRAM Disposer ---
@@ -689,6 +722,7 @@ function disposeZoneGroup(rec) {
   rec.status = 'unloaded';
   const lodNode = lodZoneNodes.get(rec.meta.id);
   if (lodNode) lodNode.visible = true;
+  markShadowDirty();
 }
 
 async function loadZone(rec) {
@@ -722,7 +756,7 @@ async function loadZone(rec) {
       const isGlass = !isMirrorMat && (obj.name.includes('_glass') || obj.material?.isMeshPhysicalMaterial);
       const hasLM = obj.name.includes('_lm') && !!obj.geometry.attributes.uv1 && !isGlass && !isMirrorMat;
 
-      obj.castShadow = !isGlass;
+      obj.castShadow = !isGlass && !(isTouch && isFoliage);
       obj.receiveShadow = !isGlass;
 
       let m = obj.material;
@@ -790,6 +824,7 @@ async function loadZone(rec) {
     const lodNode = lodZoneNodes.get(zid);
     if (lodNode) lodNode.visible = false;
     forceReflectNext = true;
+    markShadowDirty();
   } catch (err) {
     console.error(`Zone load failed (${zid}):`, err);
     rec.status = 'unloaded';
@@ -1467,12 +1502,13 @@ async function decompressBin(url) {
   return await new Response(res.body.pipeThrough(ds)).arrayBuffer();
 }
 
+let loadedLodFile = '';
 async function init() {
   try {
     setProgress(0.10, '全会場24ゾーン設計図と地図データを読み込んでいます…');
     const [zJson, vMeta] = await Promise.all([
-      fetch('./zones.json?v=hq-whole-2', {cache: 'no-cache'}).then((r) => r.json()),
-      fetch('./venue-meta.json?v=hq-whole-2', {cache: 'no-cache'}).then((r) => r.json()),
+      fetch('./zones.json?v=hq-whole-4', {cache: 'no-cache'}).then((r) => r.json()),
+      fetch('./venue-meta.json?v=hq-whole-4', {cache: 'no-cache'}).then((r) => r.json()),
     ]);
     manifest = zJson;
     venueMeta = vMeta;
@@ -1491,11 +1527,13 @@ async function init() {
 
     setProgress(0.30, '遠景LOD・地上＆大屋根リング屋上（2km）歩行マップを読み込んでいます…');
     const swFloors = venueMeta.skywalk.floors;
+    const lodFile = (isTouch && manifest.distantLodMobile?.file) ? manifest.distantLodMobile.file : manifest.distantLod.file;
+    loadedLodFile = lodFile;
     const [walkBuf, stairBuf, roofBuf, lodGlb] = await Promise.all([
       decompressBin(`./${manifest.walkGrid.file}`),
       decompressBin(`./${swFloors.stairs.file}`),
       decompressBin(`./${swFloors.roof.file}`),
-      loadGLB(`./${manifest.distantLod.file}?v=${manifest.version}`, {anisotropy: 2}),
+      loadGLB(`./${lodFile}?v=hq-whole-4`, {anisotropy: 2}),
     ]);
 
     const groundSamples = new Int16Array(walkBuf);
@@ -1657,6 +1695,11 @@ async function init() {
         return {
           ready: true,
           tier: activeProfileKey,
+          dpr: +renderer.getPixelRatio().toFixed(2),
+          canvasSize: [canvas.width, canvas.height],
+          useBloom: profile.useBloom && postBloom.enabled,
+          usePlanarWater: profile.usePlanarWater,
+          lodFile: loadedLodFile,
           level: currentLevel,
           freeFly,
           autoWaypoints: autoWaypoints.length,
@@ -1692,6 +1735,7 @@ let smoothedFps = 60, minFpsWindow = 60;
 let lastDraws = 0, lastTris = 0;
 let frameCount = 0, fpsTimer = 0, uiTimer = 0, streamTimer = 0, mapTimer = 0;
 let lowFpsStreak = 0;
+let autoDowngraded = false;
 const _moveF = new T.Vector3();
 const _moveR = new T.Vector3();
 
@@ -1736,11 +1780,12 @@ function tick(now) {
     smoothedFps = frameCount / fpsTimer;
     frameCount = 0;
     fpsTimer = 0;
-    if (requestedTier === 'auto' && isTouch && smoothedFps < 18) {
+    if (requestedTier === 'auto' && isTouch && elapsedTime > 8.0 && smoothedFps < 16) {
       lowFpsStreak++;
-      if (lowFpsStreak >= 4) {
-        hqWater.downgrade();
-        postBloom.downgrade();
+      if (lowFpsStreak >= 5 && activeProfileKey === 'mobile' && !autoDowngraded) {
+        autoDowngraded = true;
+        setQualityTier('ultra_light', true);
+        showToast('⚡ 端末負荷に合わせて「超軽量モード」に自動最適化しました');
         lowFpsStreak = 0;
       }
     } else {
@@ -1889,6 +1934,9 @@ function tick(now) {
   if (atmCtrl.update(dt)) {
     applyGlobalLighting();
     updateEnvironmentIBL(false);
+    // Throttle shadow re-bakes during transition on mobile so transitions stay silky smooth!
+    shadowAtmSkip++;
+    if (isTouch && (shadowAtmSkip % 4) !== 0) shadowDirty = false;
   }
 
   // Animate Water Plaza Fountain Show, Osaka Bay Fireworks, Strolling Crowd, Living Atmosphere FX & Sound
@@ -1919,20 +1967,24 @@ function tick(now) {
   updateFollowingShadow();
   const useBloom = profile.useBloom && postBloom.enabled;
 
-  // 1. Planar Mirror Reflection Pass (Water Plaza & Connected Sea)
+  // 1. Planar Mirror Reflection Pass (PC High keeps live mirror; Mobile uses ultra-fast zero-pass analytical water!)
   hqWater.updateUniforms(elapsedTime, atm, useBloom);
-  hqWater.renderReflection({
-    camera,
-    sky,
-    atm,
-    elapsed: elapsedTime,
-    fireworksFlashes: fireworks.flashes,
-    level: currentLevel,
-    force: forceReflectNext,
-  });
+  if (profile.usePlanarWater) {
+    hqWater.renderReflection({
+      camera,
+      sky,
+      atm,
+      elapsed: elapsedTime,
+      fireworksFlashes: fireworks.flashes,
+      level: currentLevel,
+      force: forceReflectNext,
+    });
+  } else {
+    hqWater.disableReflection();
+  }
   forceReflectNext = false;
 
-  // 2. Main High-Quality Scene Render + AgX Bloom Composite
+  // 2. Main Scene Render (PC: HDR AgX Post-Bloom / Mobile: Crisp Native Hardware-MSAA AgX Direct Render!)
   sky.position.copy(camera.position);
   sky.applyAtmosphere(atm, elapsedTime, fireworks.flashes, useBloom);
   renderer.info.reset();

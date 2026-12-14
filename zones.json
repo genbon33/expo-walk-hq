@@ -963,5 +963,10 @@
         8.5
       ]
     }
-  ]
+  ],
+  "distantLodMobile": {
+    "file": "distant-lod-mobile.glb.bin",
+    "bytes": 5433087,
+    "tris": 336962
+  }
 }

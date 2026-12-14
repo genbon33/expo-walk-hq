@@ -193,9 +193,10 @@ export function realisticSky(T, scene) {
         if(uOutputLinear>0.5){
           gl_FragColor=vec4(col,1.);
         }else{
-          // Fallback AgX-like curve + sRGB when post-bloom is disabled
-          gl_FragColor=vec4(col,1.);
-          #include <tonemapping_fragment>
+          // Smooth filmic tone mapping + sRGB for crisp native hardware-MSAA mobile rendering
+          vec3 x=max(col,vec3(0.))*1.12;
+          vec3 mapped=(x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14);
+          gl_FragColor=vec4(clamp(mapped,0.,1.),1.);
           #include <colorspace_fragment>
         }
       }`

@@ -126,9 +126,20 @@ export function createHQWater(renderer, scene, touch) {
         float fresnel = f0 + (1.0 - f0) * pow(1.0 - ndotv, 4.0);
         fresnel = clamp(fresnel * mix(0.95, 1.12, uNightMix), 0.12, 0.94);
 
-        // Fallback sky reflection when planar mirror is outside range
+        // Rich analytical sky + sunset/Grand Ring horizon reflection when fast mobile mode skips the mirror pass
         vec3 R = reflect(-V, N);
-        vec3 skyFallback = mix(uSkyHoriz, uSkyTop, clamp(pow(max(R.y, 0.0), 0.55), 0.0, 1.0));
+        vec3 skyFallback = mix(uSkyHoriz, uSkyTop, clamp(pow(max(R.y, 0.0), 0.52), 0.0, 1.0));
+        // Deepen analytical night reflection so the bay stays rich dark indigo instead of pale cyan
+        skyFallback *= mix(1.0, 0.48, uNightMix);
+        // Subtle warm golden Grand Ring silhouette reflection streaks along southern horizon at dusk/night
+        float shimmerWave = 0.55 + 0.45 * sin(vWorldPos.x * 0.75 + g.x * 22.0 + uTime * 1.9);
+        float ringBand = exp(-pow((R.y - 0.065) * 15.0, 2.0)) * smoothstep(-140.0, -290.0, -vWorldPos.z);
+        skyFallback += vec3(0.95, 0.48, 0.16) * ringBand * shimmerWave * (0.28 * uSunsetMix + 0.26 * uNightMix);
+        // Delicate rippled Water Plaza fountain reflection shimmer at twilight/night
+        float fDist = length(vWorldPos.xz - vec2(-84.0, 248.0));
+        float fRipple = pow(0.5 + 0.5 * sin(vWorldPos.x * 1.1 + g.x * 28.0 + uTime * 2.6), 2.4);
+        float fountainRefl = exp(-fDist * 0.024) * uShowMix * (0.25 + 0.75 * uNightMix);
+        skyFallback += vec3(0.08, 0.34, 0.56) * fountainRefl * (0.35 + 0.65 * fRipple);
 
         vec3 reflCol = skyFallback;
         if (uReflectEnabled > 0.5) {
@@ -153,10 +164,10 @@ export function createHQWater(renderer, scene, touch) {
 
         // Shallow turquoise tint near Water Plaza shore, deeper navy out in Connected Sea
         float shallowMask = smoothstep(-280.0, -175.0, -vWorldPos.z);
-        vec3 bodyCol = mix(uWaterDeep, uWaterShallow, shallowMask * 0.65);
+        vec3 bodyCol = mix(uWaterDeep, uWaterShallow, shallowMask * 0.65) * mix(1.0, 0.42, uNightMix);
 
         // Combine water body + planar mirror reflection
-        vec3 col = mix(bodyCol, reflCol * mix(0.92, 1.08, uNightMix), fresnel);
+        vec3 col = mix(bodyCol, reflCol * mix(0.92, 1.02, uNightMix), fresnel);
 
         // Crisp solar / sunset glitter ribbon dancing on waves
         vec3 L = normalize(vec3(uSunDir.x, max(uSunDir.y, 0.035), uSunDir.z));
@@ -169,14 +180,15 @@ export function createHQWater(renderer, scene, touch) {
         // Subtle cyan-gold Water Plaza underwater rim shimmer during night show
         float basinDist = length(vWorldPos.xz - vec2(-84.0, 252.0));
         float basinGlow = exp(-basinDist * basinDist / 5200.0) * uShowMix * (0.25 + 0.75 * uNightMix);
-        col += vec3(0.05, 0.24, 0.34) * basinGlow * (1.0 - fresnel * 0.5);
+        col += vec3(0.025, 0.13, 0.22) * basinGlow * (1.0 - fresnel * 0.5);
 
         col = clamp(col, vec3(0.0), vec3(16.0));
         if (uOutputLinear > 0.5) {
           gl_FragColor = vec4(col, 1.0);
         } else {
-          // Simple filmic map when Bloom/AgX post-pass is disabled (ultra-light tier)
-          vec3 mapped = col / (col + vec3(1.0));
+          // Clean filmic + sRGB output for native hardware-MSAA mobile rendering
+          vec3 x = col * mix(1.05, 0.86, uNightMix);
+          vec3 mapped = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);
           gl_FragColor = vec4(linearToSrgb(mapped), 1.0);
         }
       }
@@ -323,6 +335,10 @@ export function createHQWater(renderer, scene, touch) {
     return true;
   }
 
+  function disableReflection() {
+    uniforms.uReflectEnabled.value = 0.0;
+  }
+
   return {
     group,
     buildPolygons,
@@ -330,6 +346,7 @@ export function createHQWater(renderer, scene, touch) {
     downgrade,
     updateUniforms,
     renderReflection,
+    disableReflection,
     isReflecting: () => uniforms.uReflectEnabled.value > 0.5,
     dispose() {
       target.dispose();
