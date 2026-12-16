@@ -1,5 +1,5 @@
 {
-  "version": "hq-whole-2",
+  "version": "hq-public-1",
   "giScale": 1.6,
   "sunThree": [
     0.31598,
@@ -16,8 +16,8 @@
   },
   "distantLod": {
     "file": "distant-lod.glb.bin",
-    "bytes": 8528919,
-    "tris": 548854
+    "bytes": 8469486,
+    "tris": 546305
   },
   "zones": [
     {
@@ -41,10 +41,10 @@
       "glb": "wzone-e_gate_north.glb.bin",
       "ao": "wzone-e_gate_north-ao.webp",
       "gi": "wzone-e_gate_north-gi.webp",
-      "tris": 248777,
-      "glbBytes": 9229381,
-      "aoBytes": 653858,
-      "giBytes": 498720
+      "tris": 260015,
+      "glbBytes": 9285970,
+      "aoBytes": 700544,
+      "giBytes": 545852
     },
     {
       "id": "e_gate_south",
@@ -67,10 +67,10 @@
       "glb": "wzone-e_gate_south.glb.bin",
       "ao": "wzone-e_gate_south-ao.webp",
       "gi": "wzone-e_gate_south-gi.webp",
-      "tris": 196130,
-      "glbBytes": 7794713,
-      "aoBytes": 838696,
-      "giBytes": 643382
+      "tris": 196330,
+      "glbBytes": 7783905,
+      "aoBytes": 890086,
+      "giBytes": 672402
     },
     {
       "id": "e_sumitomo",
@@ -93,10 +93,10 @@
       "glb": "wzone-e_sumitomo.glb.bin",
       "ao": "wzone-e_sumitomo-ao.webp",
       "gi": "wzone-e_sumitomo-gi.webp",
-      "tris": 230070,
-      "glbBytes": 11978470,
-      "aoBytes": 746886,
-      "giBytes": 566044
+      "tris": 234689,
+      "glbBytes": 12157311,
+      "aoBytes": 783914,
+      "giBytes": 570912
     },
     {
       "id": "e_ring_health",
@@ -119,10 +119,10 @@
       "glb": "wzone-e_ring_health.glb.bin",
       "ao": "wzone-e_ring_health-ao.webp",
       "gi": "wzone-e_ring_health-gi.webp",
-      "tris": 250261,
-      "glbBytes": 8976694,
-      "aoBytes": 890798,
-      "giBytes": 644630
+      "tris": 251728,
+      "glbBytes": 8965264,
+      "aoBytes": 923660,
+      "giBytes": 677340
     },
     {
       "id": "e_japan_uae",
@@ -145,10 +145,10 @@
       "glb": "wzone-e_japan_uae.glb.bin",
       "ao": "wzone-e_japan_uae-ao.webp",
       "gi": "wzone-e_japan_uae-gi.webp",
-      "tris": 214920,
-      "glbBytes": 9378008,
-      "aoBytes": 840596,
-      "giBytes": 510736
+      "tris": 224801,
+      "glbBytes": 9243437,
+      "aoBytes": 878838,
+      "giBytes": 534050
     },
     {
       "id": "e_raygarden",
@@ -171,10 +171,10 @@
       "glb": "wzone-e_raygarden.glb.bin",
       "ao": "wzone-e_raygarden-ao.webp",
       "gi": "wzone-e_raygarden-gi.webp",
-      "tris": 173265,
-      "glbBytes": 5131674,
-      "aoBytes": 786618,
-      "giBytes": 578786
+      "tris": 157641,
+      "glbBytes": 4688980,
+      "aoBytes": 856428,
+      "giBytes": 625386
     },
     {
       "id": "c_north_east",
@@ -197,10 +197,10 @@
       "glb": "wzone-c_north_east.glb.bin",
       "ao": "wzone-c_north_east-ao.webp",
       "gi": "wzone-c_north_east-gi.webp",
-      "tris": 288544,
-      "glbBytes": 10581094,
-      "aoBytes": 747808,
-      "giBytes": 528468
+      "tris": 289919,
+      "glbBytes": 10242985,
+      "aoBytes": 881678,
+      "giBytes": 660576
     },
     {
       "id": "c_forest_east",
@@ -223,10 +223,10 @@
       "glb": "wzone-c_forest_east.glb.bin",
       "ao": "wzone-c_forest_east-ao.webp",
       "gi": "wzone-c_forest_east-gi.webp",
-      "tris": 161061,
-      "glbBytes": 10280844,
-      "aoBytes": 839058,
-      "giBytes": 661274
+      "tris": 171928,
+      "glbBytes": 10204049,
+      "aoBytes": 859422,
+      "giBytes": 645666
     },
     {
       "id": "c_forest_west",
@@ -249,10 +249,10 @@
       "glb": "wzone-c_forest_west.glb.bin",
       "ao": "wzone-c_forest_west-ao.webp",
       "gi": "wzone-c_forest_west-gi.webp",
-      "tris": 418729,
-      "glbBytes": 17478750,
-      "aoBytes": 1146980,
-      "giBytes": 946916
+      "tris": 416889,
+      "glbBytes": 17422248,
+      "aoBytes": 1197044,
+      "giBytes": 983930
     },
     {
       "id": "c_south_east",
@@ -275,10 +275,10 @@
       "glb": "wzone-c_south_east.glb.bin",
       "ao": "wzone-c_south_east-ao.webp",
       "gi": "wzone-c_south_east-gi.webp",
-      "tris": 211866,
-      "glbBytes": 9468153,
-      "aoBytes": 827472,
-      "giBytes": 644644
+      "tris": 210865,
+      "glbBytes": 9388949,
+      "aoBytes": 853456,
+      "giBytes": 655114
     },
     {
       "id": "c_null2_portugal",
@@ -301,10 +301,10 @@
       "glb": "wzone-c_null2_portugal.glb.bin",
       "ao": "wzone-c_null2_portugal-ao.webp",
       "gi": "wzone-c_null2_portugal-gi.webp",
-      "tris": 222345,
-      "glbBytes": 11481820,
-      "aoBytes": 820164,
-      "giBytes": 590248
+      "tris": 229147,
+      "glbBytes": 10948986,
+      "aoBytes": 841800,
+      "giBytes": 609182
     },
     {
       "id": "c_water_east",
@@ -327,10 +327,10 @@
       "glb": "wzone-c_water_east.glb.bin",
       "ao": "wzone-c_water_east-ao.webp",
       "gi": "wzone-c_water_east-gi.webp",
-      "tris": 235558,
-      "glbBytes": 9439047,
-      "aoBytes": 655176,
-      "giBytes": 451298
+      "tris": 235533,
+      "glbBytes": 9379627,
+      "aoBytes": 672640,
+      "giBytes": 468876
     },
     {
       "id": "c_north_west",
@@ -353,10 +353,10 @@
       "glb": "wzone-c_north_west.glb.bin",
       "ao": "wzone-c_north_west-ao.webp",
       "gi": "wzone-c_north_west-gi.webp",
-      "tris": 237991,
-      "glbBytes": 10084653,
-      "aoBytes": 951642,
-      "giBytes": 682234
+      "tris": 243155,
+      "glbBytes": 9875947,
+      "aoBytes": 945142,
+      "giBytes": 680260
     },
     {
       "id": "c_west_mid",
@@ -379,10 +379,10 @@
       "glb": "wzone-c_west_mid.glb.bin",
       "ao": "wzone-c_west_mid-ao.webp",
       "gi": "wzone-c_west_mid-gi.webp",
-      "tris": 206955,
-      "glbBytes": 12980723,
-      "aoBytes": 896426,
-      "giBytes": 609438
+      "tris": 207810,
+      "glbBytes": 12165102,
+      "aoBytes": 920762,
+      "giBytes": 622178
     },
     {
       "id": "c_uk_poland",
@@ -405,10 +405,10 @@
       "glb": "wzone-c_uk_poland.glb.bin",
       "ao": "wzone-c_uk_poland-ao.webp",
       "gi": "wzone-c_uk_poland-gi.webp",
-      "tris": 442720,
-      "glbBytes": 14600244,
-      "aoBytes": 1208704,
-      "giBytes": 783134
+      "tris": 441539,
+      "glbBytes": 14482281,
+      "aoBytes": 1190032,
+      "giBytes": 782978
     },
     {
       "id": "c_water_west",
@@ -433,8 +433,8 @@
       "gi": "wzone-c_water_west-gi.webp",
       "tris": 157030,
       "glbBytes": 4132139,
-      "aoBytes": 545844,
-      "giBytes": 384082
+      "aoBytes": 568224,
+      "giBytes": 410046
     },
     {
       "id": "w_north",
@@ -457,10 +457,10 @@
       "glb": "wzone-w_north.glb.bin",
       "ao": "wzone-w_north-ao.webp",
       "gi": "wzone-w_north-gi.webp",
-      "tris": 240782,
-      "glbBytes": 10890933,
-      "aoBytes": 795442,
-      "giBytes": 521310
+      "tris": 241027,
+      "glbBytes": 10749663,
+      "aoBytes": 783542,
+      "giBytes": 541582
     },
     {
       "id": "w_italy_sg",
@@ -483,10 +483,10 @@
       "glb": "wzone-w_italy_sg.glb.bin",
       "ao": "wzone-w_italy_sg-ao.webp",
       "gi": "wzone-w_italy_sg-gi.webp",
-      "tris": 228463,
-      "glbBytes": 11102589,
-      "aoBytes": 822902,
-      "giBytes": 571370
+      "tris": 238694,
+      "glbBytes": 11113995,
+      "aoBytes": 935294,
+      "giBytes": 648860
     },
     {
       "id": "w_netherlands",
@@ -509,10 +509,10 @@
       "glb": "wzone-w_netherlands.glb.bin",
       "ao": "wzone-w_netherlands-ao.webp",
       "gi": "wzone-w_netherlands-gi.webp",
-      "tris": 235057,
-      "glbBytes": 9577888,
-      "aoBytes": 608090,
-      "giBytes": 423464
+      "tris": 235352,
+      "glbBytes": 9184979,
+      "aoBytes": 631022,
+      "giBytes": 456694
     },
     {
       "id": "w_gate",
@@ -535,10 +535,10 @@
       "glb": "wzone-w_gate.glb.bin",
       "ao": "wzone-w_gate-ao.webp",
       "gi": "wzone-w_gate-gi.webp",
-      "tris": 254777,
-      "glbBytes": 8717774,
-      "aoBytes": 682188,
-      "giBytes": 482392
+      "tris": 254925,
+      "glbBytes": 8586455,
+      "aoBytes": 768080,
+      "giBytes": 554436
     },
     {
       "id": "w_kaze_flv",
@@ -561,10 +561,10 @@
       "glb": "wzone-w_kaze_flv.glb.bin",
       "ao": "wzone-w_kaze_flv-ao.webp",
       "gi": "wzone-w_kaze_flv-gi.webp",
-      "tris": 214554,
-      "glbBytes": 9854595,
-      "aoBytes": 829086,
-      "giBytes": 596868
+      "tris": 214882,
+      "glbBytes": 9646228,
+      "aoBytes": 846124,
+      "giBytes": 648306
     },
     {
       "id": "w_future_south",
@@ -587,10 +587,10 @@
       "glb": "wzone-w_future_south.glb.bin",
       "ao": "wzone-w_future_south-ao.webp",
       "gi": "wzone-w_future_south-gi.webp",
-      "tris": 261401,
-      "glbBytes": 8590657,
-      "aoBytes": 733378,
-      "giBytes": 422442
+      "tris": 260626,
+      "glbBytes": 8044992,
+      "aoBytes": 807938,
+      "giBytes": 492948
     },
     {
       "id": "w_matsuri_north",
@@ -613,10 +613,10 @@
       "glb": "wzone-w_matsuri_north.glb.bin",
       "ao": "wzone-w_matsuri_north-ao.webp",
       "gi": "wzone-w_matsuri_north-gi.webp",
-      "tris": 230049,
-      "glbBytes": 8610783,
-      "aoBytes": 665194,
-      "giBytes": 488100
+      "tris": 233612,
+      "glbBytes": 7793453,
+      "aoBytes": 716242,
+      "giBytes": 523442
     },
     {
       "id": "n_terminal",
@@ -639,10 +639,10 @@
       "glb": "wzone-n_terminal.glb.bin",
       "ao": "wzone-n_terminal-ao.webp",
       "gi": "wzone-n_terminal-gi.webp",
-      "tris": 210855,
-      "glbBytes": 4122360,
-      "aoBytes": 484084,
-      "giBytes": 304170
+      "tris": 210375,
+      "glbBytes": 4112915,
+      "aoBytes": 524990,
+      "giBytes": 358096
     }
   ],
   "spots": [
@@ -966,7 +966,7 @@
   ],
   "distantLodMobile": {
     "file": "distant-lod-mobile.glb.bin",
-    "bytes": 5433087,
-    "tris": 336962
+    "bytes": 5392164,
+    "tris": 335456
   }
 }

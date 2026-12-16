@@ -1507,8 +1507,8 @@ async function init() {
   try {
     setProgress(0.10, '全会場24ゾーン設計図と地図データを読み込んでいます…');
     const [zJson, vMeta] = await Promise.all([
-      fetch('./zones.json?v=hq-whole-4', {cache: 'no-cache'}).then((r) => r.json()),
-      fetch('./venue-meta.json?v=hq-whole-4', {cache: 'no-cache'}).then((r) => r.json()),
+      fetch('./zones.json?v=hq-public-1', {cache: 'no-cache'}).then((r) => r.json()),
+      fetch('./venue-meta.json?v=hq-public-1', {cache: 'no-cache'}).then((r) => r.json()),
     ]);
     manifest = zJson;
     venueMeta = vMeta;
