@@ -464,7 +464,7 @@ function classifyMaterial(m) {
   const isMirror = RE_MIRROR.test(mn);
   const isWater = RE_WATER.test(mn) && !RE_WATER_EXC.test(mn);
   const isMetal = isMirror || (m.metalness || 0) > 0.35;
-  const isGlass = !isMirror && (m.isMeshPhysicalMaterial || (RE_GLASS.test(mn) && !/白文字|抜き文字/.test(mn)));
+  const isGlass = !isMirror && (m.isMeshPhysicalMaterial || (RE_GLASS.test(mn) && !/白文字|抜き文字|ガラス繊維|グラスファイバー|繊維膜|繊維パネル|インターロッキング|ガラス越し/.test(mn)));
 
   const nativeEm = (m.emissive && m.emissiveIntensity > 0.05 && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.04)
     ? {col: [m.emissive.r, m.emissive.g, m.emissive.b], val: m.emissiveIntensity}
@@ -1507,8 +1507,8 @@ async function init() {
   try {
     setProgress(0.10, '全会場24ゾーン設計図と地図データを読み込んでいます…');
     const [zJson, vMeta] = await Promise.all([
-      fetch('./zones.json?v=hq-public-1', {cache: 'no-cache'}).then((r) => r.json()),
-      fetch('./venue-meta.json?v=hq-public-1', {cache: 'no-cache'}).then((r) => r.json()),
+      fetch('./zones.json?v=hq-public-2', {cache: 'no-cache'}).then((r) => r.json()),
+      fetch('./venue-meta.json?v=hq-public-2', {cache: 'no-cache'}).then((r) => r.json()),
     ]);
     manifest = zJson;
     venueMeta = vMeta;

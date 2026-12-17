@@ -1,5 +1,5 @@
 {
-  "version": "hq-public-1",
+  "version": "hq-public-2",
   "giScale": 1.6,
   "sunThree": [
     0.31598,
@@ -16,7 +16,7 @@
   },
   "distantLod": {
     "file": "distant-lod.glb.bin",
-    "bytes": 8469486,
+    "bytes": 8478603,
     "tris": 546305
   },
   "zones": [
@@ -146,9 +146,9 @@
       "ao": "wzone-e_japan_uae-ao.webp",
       "gi": "wzone-e_japan_uae-gi.webp",
       "tris": 224801,
-      "glbBytes": 9243437,
-      "aoBytes": 878838,
-      "giBytes": 534050
+      "glbBytes": 9243394,
+      "aoBytes": 879044,
+      "giBytes": 623144
     },
     {
       "id": "e_raygarden",
@@ -484,9 +484,9 @@
       "ao": "wzone-w_italy_sg-ao.webp",
       "gi": "wzone-w_italy_sg-gi.webp",
       "tris": 238694,
-      "glbBytes": 11113995,
-      "aoBytes": 935294,
-      "giBytes": 648860
+      "glbBytes": 11113984,
+      "aoBytes": 926302,
+      "giBytes": 682442
     },
     {
       "id": "w_netherlands",
@@ -966,7 +966,7 @@
   ],
   "distantLodMobile": {
     "file": "distant-lod-mobile.glb.bin",
-    "bytes": 5392164,
+    "bytes": 5391613,
     "tris": 335456
   }
 }
